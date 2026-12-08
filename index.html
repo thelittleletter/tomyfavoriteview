@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#faf7f2">
 
-<title>To My Favorite View ?</title>
+<title>To My Favorite View &#9825;</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,27 +14,6 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
 
 <style>
-
-.playlist-button {
-  display: inline-block;
-  margin-top: 22px;
-  padding: 13px 25px;
-  border-radius: 30px;
-  background: var(--rose);
-  border: 1px solid var(--rose);
-  color: white;
-  text-decoration: none;
-  font-size: 12px;
-  letter-spacing: 1px;
-  transition: all .3s ease;
-}
-
-.playlist-button:hover {
-  background: var(--dark-rose);
-  border-color: var(--dark-rose);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(158,105,110,.18);
-}
 
 :root {
   --paper: #faf7f2;
@@ -90,7 +69,10 @@ button:focus-visible,
   bottom: -40px;
   color: #c58f91;
   opacity: 0;
+  pointer-events: none;
+  text-shadow: 0 2px 8px rgba(197,143,145,.2);
   animation: floatHeart linear infinite;
+  will-change: transform, opacity;
 }
 
 @keyframes floatHeart {
@@ -100,11 +82,11 @@ button:focus-visible,
   }
 
   15% {
-    opacity: .16;
+    opacity: .42;
   }
 
   85% {
-    opacity: .12;
+    opacity: .32;
   }
 
   100% {
@@ -195,22 +177,15 @@ button:focus-visible,
     0 3px 8px rgba(100,70,65,.06);
 }
 
-/* Envelope paper texture */
-
 .envelope::before {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background:
-    linear-gradient(135deg,
-      rgba(255,255,255,.25),
-      transparent 55%);
+  background: linear-gradient(135deg, rgba(255,255,255,.25), transparent 55%);
   z-index: 1;
   pointer-events: none;
 }
-
-/* Bottom envelope folds */
 
 .envelope-base {
   position: absolute;
@@ -518,6 +493,29 @@ button:focus-visible,
   margin-top: 19px;
 }
 
+/* PLAYLIST BUTTON */
+
+.playlist-button {
+  display: inline-block;
+  margin-top: 22px;
+  padding: 13px 25px;
+  border-radius: 30px;
+  background: var(--rose);
+  border: 1px solid var(--rose);
+  color: white;
+  text-decoration: none;
+  font-size: 12px;
+  letter-spacing: 1px;
+  transition: all .3s ease;
+}
+
+.playlist-button:hover {
+  background: var(--dark-rose);
+  border-color: var(--dark-rose);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(158,105,110,.18);
+}
+
 .playlist-note {
   font-family: 'Playfair Display', serif;
   font-style: italic;
@@ -573,7 +571,8 @@ button:focus-visible,
   }
 }
 
-/* REDUCED MOTION */
+/* REDUCED MOTION
+   Keep the floating hearts moving gently. */
 
 @media(prefers-reduced-motion: reduce) {
   *,
@@ -584,7 +583,13 @@ button:focus-visible,
     scroll-behavior: auto !important;
     transition-duration: .01ms !important;
   }
+
+  .floating-heart {
+    animation-duration: 24s !important;
+    animation-iteration-count: infinite !important;
+  }
 }
+
 </style>
 </head>
 
@@ -608,7 +613,7 @@ button:focus-visible,
   onclick="toggleMusic()"
   aria-label="Toggle background music"
 >
-  <span class="music-icon" id="musicIcon">?</span>
+  <span class="music-icon" id="musicIcon">&#9835;</span>
   <span id="musicText">Music on</span>
 </button>
 
@@ -622,7 +627,7 @@ button:focus-visible,
       A little something for you
     </div>
 
-    <h1>For You ?</h1>
+    <h1>For You &#9825;</h1>
 
     <p class="cover-subtitle">
       Some things are better shared through a letter.
@@ -641,7 +646,7 @@ button:focus-visible,
       <div class="envelope" id="envelope">
 
         <div class="letter-inside">
-          For you ?
+          For you &#9825;
         </div>
 
         <div class="envelope-base"></div>
@@ -649,7 +654,7 @@ button:focus-visible,
         <div class="envelope-flap"></div>
 
         <div class="heart-seal">
-          ?
+          &#9825;
         </div>
 
       </div>
@@ -683,7 +688,7 @@ button:focus-visible,
         A letter from the heart
       </div>
 
-      <h1>To My Favorite View ?</h1>
+      <h1>To My Favorite View &#9825;</h1>
 
       <p class="dedication">
         For April Angelyn,
@@ -747,7 +752,7 @@ button:focus-visible,
 
     <div class="signature">
       With love,<br><br>
-      Someone who admired you from afar. ?
+      Someone who admired you from afar. &#9825;
     </div>
 
     <div class="letter-footer">
@@ -763,7 +768,7 @@ button:focus-visible,
         class="primary-button"
         onclick="showPage('playlist')"
       >
-        Discover the playlist ?
+        Discover the playlist &#9825;
       </button>
 
     </div>
@@ -782,7 +787,7 @@ button:focus-visible,
       A collection of feelings
     </div>
 
-    <h1>For Your Ears ?</h1>
+    <h1>For Your Ears &#9825;</h1>
 
     <p class="playlist-description">
       Every song has a little story behind it.
@@ -790,36 +795,34 @@ button:focus-visible,
       the things I couldn't put into words.
     </p>
 
-    
-<div class="qr-card">
+    <div class="qr-card">
 
-  <div class="qr-frame">
-    <img
-      src="qrcode.png"
-      alt="QR code for the music playlist"
-    >
-  </div>
+      <div class="qr-frame">
+        <img
+          src="qrcode.png"
+          alt="QR code for the music playlist"
+        >
+      </div>
 
-  <div class="qr-caption">
-    SCAN & LISTEN
-  </div>
+      <div class="qr-caption">
+        SCAN &amp; LISTEN
+      </div>
 
-  <a
-    href="https://youtube.com/playlist?list=PLLTsnZcfIDUM&si=7mRJhI8ulqhm3dGi"
-    target="_blank"
-    rel="noopener noreferrer"
-    class="playlist-button"
-  >
-    Listen to the playlist ?
-  </a>
+      <a
+        href="https://youtube.com/playlist?list=PLLTsnZcfIDUM&si=7mRJhI8ulqhm3dGi"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="playlist-button"
+      >
+        Listen to the playlist &#9825;
+      </a>
 
-</div>
+    </div>
 
-<p class="playlist-note">
-  Take your time. There's no rush.
-</p>
+    <p class="playlist-note">
+      Take your time. There's no rush.
+    </p>
 
-    
     <button
       class="secondary-button"
       onclick="showPage('letter')"
@@ -828,7 +831,7 @@ button:focus-visible,
     </button>
 
     <div class="end-note">
-      MADE WITH LOVE, JUST FOR YOU ?
+      MADE WITH LOVE, JUST FOR YOU &#9825;
     </div>
 
   </div>
@@ -840,21 +843,14 @@ button:focus-visible,
 /* ELEMENTS */
 
 const music = document.getElementById('backgroundMusic');
-
 const musicControl = document.getElementById('musicControl');
-
 const musicIcon = document.getElementById('musicIcon');
-
 const musicText = document.getElementById('musicText');
-
 const envelope = document.getElementById('envelope');
-
 const openHint = document.getElementById('openHint');
 
 let envelopeOpened = false;
-
 let fadeTimer = null;
-
 let targetVolume = 0.35;
 
 music.volume = 0;
@@ -865,25 +861,21 @@ function createHearts() {
 
   const container = document.getElementById('ambientHearts');
 
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    return;
-  }
-
   for (let i = 0; i < 9; i++) {
 
     const heart = document.createElement('span');
 
     heart.className = 'floating-heart';
 
-    heart.textContent = '?';
+    heart.textContent = '\u2661';
 
     heart.style.left = (Math.random() * 100) + '%';
 
-    heart.style.fontSize = (12 + Math.random() * 12) + 'px';
+    heart.style.fontSize = (14 + Math.random() * 12) + 'px';
 
     heart.style.animationDuration = (15 + Math.random() * 15) + 's';
 
-    heart.style.animationDelay = (Math.random() * 15) + 's';
+    heart.style.animationDelay = (Math.random() * 12) + 's';
 
     container.appendChild(heart);
 
@@ -902,12 +894,10 @@ async function startMusic() {
     await music.play();
 
     musicControl.classList.add('visible');
-
     musicControl.classList.add('playing');
 
     musicText.textContent = 'Music on';
-
-    musicIcon.textContent = '?';
+    musicIcon.textContent = '\u266B';
 
     clearInterval(fadeTimer);
 
@@ -924,7 +914,6 @@ async function startMusic() {
         if (volume >= targetVolume) {
 
           clearInterval(fadeTimer);
-
           fadeTimer = null;
 
         }
@@ -936,7 +925,6 @@ async function startMusic() {
   } catch (error) {
 
     musicControl.classList.add('visible');
-
     musicControl.classList.remove('playing');
 
     musicText.textContent = 'Tap for music';
@@ -954,7 +942,6 @@ function toggleMusic() {
   } else {
 
     clearInterval(fadeTimer);
-
     fadeTimer = null;
 
     music.pause();
@@ -962,8 +949,7 @@ function toggleMusic() {
     musicControl.classList.remove('playing');
 
     musicText.textContent = 'Music off';
-
-    musicIcon.textContent = '?';
+    musicIcon.textContent = '\u266B';
 
   }
 
@@ -982,11 +968,8 @@ function showPage(pageId) {
   document.getElementById(pageId).classList.add('active');
 
   window.scrollTo({
-
     top: 0,
-
     behavior: 'smooth'
-
   });
 
 }
@@ -998,7 +981,6 @@ function openEnvelope() {
   if (envelopeOpened) {
 
     showPage('letter');
-
     return;
 
   }
@@ -1009,7 +991,7 @@ function openEnvelope() {
 
   envelope.classList.add('open');
 
-  openHint.textContent = 'Your letter is ready ?';
+  openHint.textContent = 'Your letter is ready \u2661';
 
   setTimeout(() => {
 
