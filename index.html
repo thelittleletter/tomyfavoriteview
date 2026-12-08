@@ -1,0 +1,1053 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#faf7f2">
+
+<title>To My Favorite View ?</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+
+<style>
+
+.playlist-button {
+  display: inline-block;
+  margin-top: 22px;
+  padding: 13px 25px;
+  border-radius: 30px;
+  background: var(--rose);
+  border: 1px solid var(--rose);
+  color: white;
+  text-decoration: none;
+  font-size: 12px;
+  letter-spacing: 1px;
+  transition: all .3s ease;
+}
+
+.playlist-button:hover {
+  background: var(--dark-rose);
+  border-color: var(--dark-rose);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(158,105,110,.18);
+}
+
+:root {
+  --paper: #faf7f2;
+  --cream: #f1e9df;
+  --rose: #c58f91;
+  --dark-rose: #9e696e;
+  --ink: #514543;
+  --muted: #968783;
+  --white: #fffdf9;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'DM Sans', sans-serif;
+  overflow-x: hidden;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible,
+.envelope-wrapper:focus-visible {
+  outline: 2px solid var(--dark-rose);
+  outline-offset: 5px;
+}
+
+/* BACKGROUND DECORATION */
+
+.ambient-hearts {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.floating-heart {
+  position: absolute;
+  bottom: -40px;
+  color: #c58f91;
+  opacity: 0;
+  animation: floatHeart linear infinite;
+}
+
+@keyframes floatHeart {
+  0% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 0;
+  }
+
+  15% {
+    opacity: .16;
+  }
+
+  85% {
+    opacity: .12;
+  }
+
+  100% {
+    transform: translateY(-110vh) rotate(35deg);
+    opacity: 0;
+  }
+}
+
+/* PAGE TRANSITIONS */
+
+.page {
+  min-height: 100vh;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 45px 20px;
+  position: relative;
+  z-index: 1;
+}
+
+.page.active {
+  display: flex;
+  animation: pageFade .75s ease both;
+}
+
+@keyframes pageFade {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* COVER */
+
+.cover-content {
+  width: 100%;
+  max-width: 430px;
+  text-align: center;
+}
+
+.small-label {
+  font-size: 10px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 30px;
+}
+
+.cover-content h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(34px, 8vw, 44px);
+  font-weight: 400;
+  margin-bottom: 12px;
+  color: var(--ink);
+}
+
+.cover-subtitle {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 65px;
+  line-height: 1.8;
+}
+
+/* ENVELOPE */
+
+.envelope-wrapper {
+  width: 280px;
+  height: 185px;
+  position: relative;
+  margin: 0 auto 45px;
+  perspective: 1200px;
+  cursor: pointer;
+}
+
+.envelope {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  background: linear-gradient(145deg, #eee0d7, #dfc9c0);
+  border-radius: 4px;
+  box-shadow:
+    0 18px 40px rgba(100,70,65,.13),
+    0 3px 8px rgba(100,70,65,.06);
+}
+
+/* Envelope paper texture */
+
+.envelope::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(135deg,
+      rgba(255,255,255,.25),
+      transparent 55%);
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Bottom envelope folds */
+
+.envelope-base {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  z-index: 3;
+}
+
+.envelope-base::before {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  border-left: 140px solid #eee0d7;
+  border-right: 140px solid #eee0d7;
+  border-top: 100px solid transparent;
+}
+
+.envelope-base::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(145deg,#e9d9d0,#dfc9c0);
+  clip-path: polygon(0 0,50% 59%,100% 0);
+  opacity: .85;
+}
+
+.letter-inside {
+  position: absolute;
+  background: var(--white);
+  width: 82%;
+  height: 145px;
+  left: 9%;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Playfair Display', serif;
+  font-size: 21px;
+  color: var(--dark-rose);
+  box-shadow: 0 3px 12px rgba(80,55,45,.08);
+  transition: transform 1s cubic-bezier(.2,.8,.2,1) .3s;
+  z-index: 2;
+}
+
+.envelope-flap {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg,#e9d9d0,#dfc9c0);
+  clip-path: polygon(0 0,100% 0,50% 62%);
+  transform-origin: top;
+  transition: transform .85s ease;
+  z-index: 5;
+}
+
+.heart-seal {
+  position: absolute;
+  top: 68px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  width: 39px;
+  height: 39px;
+  background: var(--rose);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 18px;
+  box-shadow: 0 3px 12px rgba(100,60,60,.15);
+  transition: opacity .35s, transform .4s;
+}
+
+.envelope.open .envelope-flap {
+  transform: rotateX(180deg);
+  z-index: 1;
+}
+
+.envelope.open .letter-inside {
+  transform: translateY(-110px);
+}
+
+.envelope.open .heart-seal {
+  opacity: 0;
+  transform: translateX(-50%) scale(.7);
+}
+
+.open-hint {
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--muted);
+  margin-top: 20px;
+}
+
+/* BUTTONS */
+
+.primary-button,
+.secondary-button {
+  padding: 13px 29px;
+  border-radius: 30px;
+  font-size: 12px;
+  letter-spacing: 1px;
+  transition: all .3s ease;
+}
+
+.primary-button {
+  border: 1px solid var(--rose);
+  background: var(--rose);
+  color: white;
+}
+
+.primary-button:hover {
+  background: var(--dark-rose);
+  border-color: var(--dark-rose);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(158,105,110,.18);
+}
+
+.secondary-button {
+  border: 1px solid #d9c9c1;
+  color: var(--ink);
+  background: transparent;
+}
+
+.secondary-button:hover {
+  background: var(--cream);
+  border-color: var(--rose);
+}
+
+/* MUSIC CONTROL */
+
+.music-control {
+  position: fixed;
+  bottom: 22px;
+  right: 20px;
+  z-index: 20;
+  display: none;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 16px;
+  border: 1px solid #eadbd3;
+  border-radius: 30px;
+  background: rgba(255,253,249,.96);
+  color: var(--dark-rose);
+  font-size: 11px;
+  box-shadow: 0 5px 20px rgba(70,50,40,.07);
+}
+
+.music-control.visible {
+  display: flex;
+}
+
+.music-icon {
+  font-size: 15px;
+}
+
+.music-control.playing .music-icon {
+  animation: musicPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes musicPulse {
+  0%,100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.2);
+  }
+}
+
+/* LETTER */
+
+.letter-container {
+  width: 100%;
+  max-width: 680px;
+  background: var(--white);
+  padding: clamp(32px,7vw,70px);
+  box-shadow: 0 12px 45px rgba(80,55,45,.055);
+  border: 1px solid #f0e9e1;
+  position: relative;
+}
+
+.letter-top {
+  text-align: center;
+  margin-bottom: 42px;
+}
+
+.letter-top .small-label {
+  margin-bottom: 18px;
+}
+
+.letter-top h1 {
+  font-family: 'Playfair Display', serif;
+  font-weight: 400;
+  font-size: clamp(27px,6vw,37px);
+  color: var(--dark-rose);
+}
+
+.dedication {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 17px;
+  color: var(--muted);
+  margin-top: 14px;
+  letter-spacing: .4px;
+}
+
+.letter-divider {
+  width: 45px;
+  height: 1px;
+  background: var(--rose);
+  margin: 25px auto 0;
+}
+
+.letter-body p {
+  font-size: 14px;
+  line-height: 2.05;
+  margin-bottom: 23px;
+  color: #655957;
+  text-align: left;
+}
+
+.signature {
+  margin-top: 40px;
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 19px;
+  line-height: 1.6;
+  color: var(--dark-rose);
+}
+
+.letter-footer {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 45px;
+}
+
+/* PLAYLIST */
+
+.playlist-container {
+  width: 100%;
+  max-width: 490px;
+  text-align: center;
+  padding: 15px 0;
+}
+
+.playlist-container .small-label {
+  margin-bottom: 20px;
+}
+
+.playlist-container h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(33px,7vw,44px);
+  font-weight: 400;
+  margin-bottom: 15px;
+  color: var(--ink);
+}
+
+.playlist-description {
+  font-size: 13px;
+  line-height: 2;
+  color: var(--muted);
+  max-width: 350px;
+  margin: 0 auto 35px;
+}
+
+/* QR CARD */
+
+.qr-card {
+  background: var(--white);
+  padding: 27px;
+  width: min(285px,88%);
+  margin: 0 auto 30px;
+  box-shadow: 0 12px 35px rgba(70,50,40,.075);
+  border: 1px solid #f0e9e1;
+  transition: transform .4s ease, box-shadow .4s ease;
+}
+
+.qr-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 40px rgba(70,50,40,.1);
+}
+
+.qr-frame {
+  padding: 10px;
+  border: 1px solid #eee4dc;
+  background: #fff;
+}
+
+.qr-card img {
+  width: 100%;
+  display: block;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+
+.qr-caption {
+  font-size: 10px;
+  letter-spacing: 2.5px;
+  color: var(--muted);
+  margin-top: 19px;
+}
+
+.playlist-note {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 17px;
+  color: var(--dark-rose);
+  margin-bottom: 35px;
+}
+
+.end-note {
+  margin-top: 55px;
+  font-size: 10px;
+  color: #aa9c96;
+  letter-spacing: 2px;
+}
+
+/* RESPONSIVE */
+
+@media(max-width:480px) {
+  .page {
+    padding: 35px 16px;
+  }
+
+  .envelope-wrapper {
+    transform: scale(.9);
+    margin-bottom: 30px;
+  }
+
+  .cover-subtitle {
+    margin-bottom: 55px;
+  }
+
+  .letter-container {
+    padding: 35px 23px;
+  }
+
+  .letter-top {
+    margin-bottom: 32px;
+  }
+
+  .letter-body p {
+    font-size: 13.5px;
+    line-height: 2;
+    margin-bottom: 21px;
+  }
+
+  .signature {
+    font-size: 18px;
+  }
+
+  .music-control {
+    bottom: 15px;
+    right: 14px;
+  }
+}
+
+/* REDUCED MOTION */
+
+@media(prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<!-- FLOATING HEARTS -->
+
+<div class="ambient-hearts" id="ambientHearts" aria-hidden="true"></div>
+
+<!-- BACKGROUND MUSIC -->
+
+<audio id="backgroundMusic" loop preload="auto">
+  <source src="background.mp3" type="audio/mpeg">
+</audio>
+
+<!-- MUSIC BUTTON -->
+
+<button
+  class="music-control"
+  id="musicControl"
+  onclick="toggleMusic()"
+  aria-label="Toggle background music"
+>
+  <span class="music-icon" id="musicIcon">?</span>
+  <span id="musicText">Music on</span>
+</button>
+
+<!-- PAGE 1: ENVELOPE -->
+
+<section class="page active" id="cover">
+
+  <div class="cover-content">
+
+    <div class="small-label">
+      A little something for you
+    </div>
+
+    <h1>For You ?</h1>
+
+    <p class="cover-subtitle">
+      Some things are better shared through a letter.
+    </p>
+
+    <div
+      class="envelope-wrapper"
+      id="envelopeWrapper"
+      onclick="openEnvelope()"
+      role="button"
+      tabindex="0"
+      aria-label="Open your letter"
+      onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openEnvelope();}"
+    >
+
+      <div class="envelope" id="envelope">
+
+        <div class="letter-inside">
+          For you ?
+        </div>
+
+        <div class="envelope-base"></div>
+
+        <div class="envelope-flap"></div>
+
+        <div class="heart-seal">
+          ?
+        </div>
+
+      </div>
+
+    </div>
+
+    <p class="open-hint" id="openHint">
+      A letter is waiting for you
+    </p>
+
+    <button
+      class="primary-button"
+      onclick="openEnvelope()"
+    >
+      Open your letter
+    </button>
+
+  </div>
+
+</section>
+
+<!-- PAGE 2: LETTER -->
+
+<section class="page" id="letter">
+
+  <div class="letter-container">
+
+    <div class="letter-top">
+
+      <div class="small-label">
+        A letter from the heart
+      </div>
+
+      <h1>To My Favorite View ?</h1>
+
+      <p class="dedication">
+        For April Angelyn,
+      </p>
+
+      <div class="letter-divider"></div>
+
+    </div>
+
+    <div class="letter-body">
+
+      <p>
+        I don't really know where to begin, but I wanted to make something a little different for you.
+      </p>
+
+      <p>
+        I still remember that night in Baguio. You looked absolutely breathtaking. Among everyone there, my eyes somehow kept finding you. You were beautiful, but somehow, that word didn't seem enough to describe how you looked.
+      </p>
+
+      <p>
+        I still remember the first time I saw you wearing that dress. I was honestly stunned. You looked so beautiful that I didn't even know what to say. I immediately noticed how long your dress was, and I wanted to help you with it so you could feel more comfortable. But, as usual, my insecurities got in the way.
+      </p>
+
+      <p>
+        Do you remember that moment when our eyes met? I immediately looked away. It's funny because every time I look at you, I feel like I melt. April, I wish you knew how beautiful you are through my eyes. I kept imagining you as a bride, picturing you walking down the aisle. And if I ever had kids, I know you'd be the perfect mother. But then reality hit me. I realized that someone else might be the groom, and that the future I sometimes imagine might never happen. And honestly, that thought hurts more than I can explain.
+      </p>
+
+      <p>
+        I wish I had been a little braver that night. I wanted to wink at you, kiss you, hug you, and maybe even take a picture with you. I wanted to spend time with you, care for you, and talk to you about the simplest things, like asking if you were comfortable or how your day went. But my insecurities got in the way. I kept worrying about my breath, my body odor, my clothes, and even my appearance. I guess I was too conscious of the things I didn't like about myself that I couldn't bring myself to do the things I wanted to.
+      </p>
+
+      <p>
+        Maybe those were just my insecurities talking, but they were real to me. And I guess that's one of the reasons I admired you from afar instead of finding the courage to be closer.
+      </p>
+
+      <p>
+        And if you're ever comfortable with the idea, I'd still love to take you on an actual date. Just the two of us, spending time together, talking about anything and everything, taking pictures, and sharing little moments. Maybe we could finally do some of the things I once only imagined. I'd love to hold your hand, give you a hug, and simply enjoy your company. There's no pressure or expectation. I'd just be happy to spend that time with you.
+      </p>
+
+      <p>
+        I know that not every feeling has to be returned, and I understand that your story might lead you somewhere different from where I once imagined. I won't pretend that it doesn't hurt, because it does. But even with all these feelings, I respect that your happiness and your choices are yours to make.
+      </p>
+
+      <p>
+        As for this playlist, these are the songs I've been listening to while admiring you from afar. Some became familiar because they reminded me of you, while others simply felt like the right songs to accompany the feelings I never really got to express.
+      </p>
+
+      <p>
+        There's no particular reason you have to listen to them all at once. Take your time, enjoy every song, and maybe you'll understand a little of what each one means to me.
+      </p>
+
+      <p>
+        I don't expect anything from you. I just wanted to share a little piece of my world with you, something that once had you in mind.
+      </p>
+
+      <p>
+        I hope this little surprise makes your day a little better.
+      </p>
+
+    </div>
+
+    <div class="signature">
+      With love,<br><br>
+      Someone who admired you from afar. ?
+    </div>
+
+    <div class="letter-footer">
+
+      <button
+        class="secondary-button"
+        onclick="showPage('cover')"
+      >
+        Back
+      </button>
+
+      <button
+        class="primary-button"
+        onclick="showPage('playlist')"
+      >
+        Discover the playlist ?
+      </button>
+
+    </div>
+
+  </div>
+
+</section>
+
+<!-- PAGE 3: PLAYLIST -->
+
+<section class="page" id="playlist">
+
+  <div class="playlist-container">
+
+    <div class="small-label">
+      A collection of feelings
+    </div>
+
+    <h1>For Your Ears ?</h1>
+
+    <p class="playlist-description">
+      Every song has a little story behind it.
+      Some remind me of you, while others express
+      the things I couldn't put into words.
+    </p>
+
+    
+<div class="qr-card">
+
+  <div class="qr-frame">
+    <img
+      src="qrcode.png"
+      alt="QR code for the music playlist"
+    >
+  </div>
+
+  <div class="qr-caption">
+    SCAN & LISTEN
+  </div>
+
+  <a
+    href="https://youtube.com/playlist?list=PLLTsnZcfIDUM&si=7mRJhI8ulqhm3dGi"
+    target="_blank"
+    rel="noopener noreferrer"
+    class="playlist-button"
+  >
+    Listen to the playlist ?
+  </a>
+
+</div>
+
+<p class="playlist-note">
+  Take your time. There's no rush.
+</p>
+
+    
+    <button
+      class="secondary-button"
+      onclick="showPage('letter')"
+    >
+      Back to the letter
+    </button>
+
+    <div class="end-note">
+      MADE WITH LOVE, JUST FOR YOU ?
+    </div>
+
+  </div>
+
+</section>
+
+<script>
+
+/* ELEMENTS */
+
+const music = document.getElementById('backgroundMusic');
+
+const musicControl = document.getElementById('musicControl');
+
+const musicIcon = document.getElementById('musicIcon');
+
+const musicText = document.getElementById('musicText');
+
+const envelope = document.getElementById('envelope');
+
+const openHint = document.getElementById('openHint');
+
+let envelopeOpened = false;
+
+let fadeTimer = null;
+
+let targetVolume = 0.35;
+
+music.volume = 0;
+
+/* FLOATING HEARTS */
+
+function createHearts() {
+
+  const container = document.getElementById('ambientHearts');
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    return;
+  }
+
+  for (let i = 0; i < 9; i++) {
+
+    const heart = document.createElement('span');
+
+    heart.className = 'floating-heart';
+
+    heart.textContent = '?';
+
+    heart.style.left = (Math.random() * 100) + '%';
+
+    heart.style.fontSize = (12 + Math.random() * 12) + 'px';
+
+    heart.style.animationDuration = (15 + Math.random() * 15) + 's';
+
+    heart.style.animationDelay = (Math.random() * 15) + 's';
+
+    container.appendChild(heart);
+
+  }
+
+}
+
+createHearts();
+
+/* MUSIC */
+
+async function startMusic() {
+
+  try {
+
+    await music.play();
+
+    musicControl.classList.add('visible');
+
+    musicControl.classList.add('playing');
+
+    musicText.textContent = 'Music on';
+
+    musicIcon.textContent = '?';
+
+    clearInterval(fadeTimer);
+
+    let volume = music.volume;
+
+    if (volume < targetVolume) {
+
+      fadeTimer = setInterval(() => {
+
+        volume = Math.min(volume + 0.025, targetVolume);
+
+        music.volume = volume;
+
+        if (volume >= targetVolume) {
+
+          clearInterval(fadeTimer);
+
+          fadeTimer = null;
+
+        }
+
+      }, 150);
+
+    }
+
+  } catch (error) {
+
+    musicControl.classList.add('visible');
+
+    musicControl.classList.remove('playing');
+
+    musicText.textContent = 'Tap for music';
+
+  }
+
+}
+
+function toggleMusic() {
+
+  if (music.paused) {
+
+    startMusic();
+
+  } else {
+
+    clearInterval(fadeTimer);
+
+    fadeTimer = null;
+
+    music.pause();
+
+    musicControl.classList.remove('playing');
+
+    musicText.textContent = 'Music off';
+
+    musicIcon.textContent = '?';
+
+  }
+
+}
+
+/* PAGE NAVIGATION */
+
+function showPage(pageId) {
+
+  document.querySelectorAll('.page').forEach(page => {
+
+    page.classList.remove('active');
+
+  });
+
+  document.getElementById(pageId).classList.add('active');
+
+  window.scrollTo({
+
+    top: 0,
+
+    behavior: 'smooth'
+
+  });
+
+}
+
+/* OPEN ENVELOPE */
+
+function openEnvelope() {
+
+  if (envelopeOpened) {
+
+    showPage('letter');
+
+    return;
+
+  }
+
+  envelopeOpened = true;
+
+  startMusic();
+
+  envelope.classList.add('open');
+
+  openHint.textContent = 'Your letter is ready ?';
+
+  setTimeout(() => {
+
+    showPage('letter');
+
+  }, 1500);
+
+}
+
+/* RESET ENVELOPE WHEN RETURNING TO COVER */
+
+function resetEnvelope() {
+
+  envelopeOpened = false;
+
+  envelope.classList.remove('open');
+
+  openHint.textContent = 'A letter is waiting for you';
+
+}
+
+/* NAVIGATION FIX */
+
+const originalShowPage = showPage;
+
+showPage = function(pageId) {
+
+  if (pageId === 'cover') {
+
+    resetEnvelope();
+
+  }
+
+  originalShowPage(pageId);
+
+};
+
+</script>
+
+</body>
+</html>
