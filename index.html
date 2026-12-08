@@ -158,8 +158,8 @@ button:focus-visible,
 /* ENVELOPE */
 
 .envelope-wrapper {
-  width: 280px;
-  height: 185px;
+  width: 270px;
+  height: 175px;
   position: relative;
   margin: 0 auto 45px;
   perspective: 1200px;
@@ -170,21 +170,10 @@ button:focus-visible,
   width: 100%;
   height: 100%;
   position: relative;
-  background: linear-gradient(145deg, #eee0d7, #dfc9c0);
-  border-radius: 4px;
-  box-shadow:
-    0 18px 40px rgba(100,70,65,.13),
-    0 3px 8px rgba(100,70,65,.06);
-}
-
-.envelope::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(135deg, rgba(255,255,255,.25), transparent 55%);
-  z-index: 1;
-  pointer-events: none;
+  background: #eee5dc;
+  border: 1px solid #e5d8ce;
+  border-radius: 3px;
+  box-shadow: 0 10px 25px rgba(80,55,45,.07);
 }
 
 .envelope-base {
@@ -196,38 +185,37 @@ button:focus-visible,
 }
 
 .envelope-base::before {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  border-left: 140px solid #eee0d7;
-  border-right: 140px solid #eee0d7;
-  border-top: 100px solid transparent;
+  display: none;
 }
 
 .envelope-base::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(145deg,#e9d9d0,#dfc9c0);
-  clip-path: polygon(0 0,50% 59%,100% 0);
-  opacity: .85;
+  background: #e8d9cf;
+  clip-path: polygon(
+    0 0,
+    50% 58%,
+    100% 0,
+    100% 100%,
+    0 100%
+  );
 }
 
 .letter-inside {
   position: absolute;
   background: var(--white);
-  width: 82%;
-  height: 145px;
-  left: 9%;
-  bottom: 8px;
+  width: 84%;
+  height: 140px;
+  left: 8%;
+  bottom: 5px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: 'Playfair Display', serif;
-  font-size: 21px;
+  font-size: 19px;
   color: var(--dark-rose);
-  box-shadow: 0 3px 12px rgba(80,55,45,.08);
+  box-shadow: 0 2px 8px rgba(80,55,45,.04);
   transition: transform 1s cubic-bezier(.2,.8,.2,1) .3s;
   z-index: 2;
 }
@@ -235,7 +223,7 @@ button:focus-visible,
 .envelope-flap {
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg,#e9d9d0,#dfc9c0);
+  background: #f1e7de;
   clip-path: polygon(0 0,100% 0,50% 62%);
   transform-origin: top;
   transition: transform .85s ease;
@@ -244,20 +232,20 @@ button:focus-visible,
 
 .heart-seal {
   position: absolute;
-  top: 68px;
+  top: 65px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 6;
-  width: 39px;
-  height: 39px;
+  width: 32px;
+  height: 32px;
   background: var(--rose);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   color: white;
-  font-size: 18px;
-  box-shadow: 0 3px 12px rgba(100,60,60,.15);
+  font-size: 15px;
+  box-shadow: 0 2px 7px rgba(100,60,60,.1);
   transition: opacity .35s, transform .4s;
 }
 
@@ -275,12 +263,6 @@ button:focus-visible,
   transform: translateX(-50%) scale(.7);
 }
 
-.open-hint {
-  font-size: 12px;
-  letter-spacing: 1px;
-  color: var(--muted);
-  margin-top: 20px;
-}
 
 /* BUTTONS */
 
