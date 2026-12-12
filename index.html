@@ -912,7 +912,13 @@
         .space-danger-button:hover { background: #f8ece9; }
         .space-panel h3 { margin: 0 0 5px; color: var(--ink); font: 500 18px 'Playfair Display', serif; }
         .space-composer textarea { min-height: 105px; resize: vertical; }
-        .space-replying { display: none; margin-bottom: 9px; color: var(--dark-rose); font-size: 11px; }
+        .space-replying { display: none; margin-bottom: 12px; padding: 11px 13px; border: 1px solid #eadbd6; border-left: 3px solid var(--rose); border-radius: 10px; background: #fff8f5; color: var(--dark-rose); font-size: 11px; line-height: 1.6; }
+.space-replying strong { display:block; margin-bottom:3px; font-size:11px; }
+.space-replying .space-reply-preview-text { display:block; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.space-message-quote { display:block; width:100%; margin:0 0 11px; padding:9px 11px; border:0; border-left:3px solid var(--rose); border-radius:8px; background:rgba(197,143,145,.10); color:var(--ink); text-align:left; cursor:pointer; }
+.space-message-quote strong { display:block; margin-bottom:3px; color:var(--dark-rose); font:600 11px 'DM Sans',sans-serif; }
+.space-message-quote span { display:block; color:var(--muted); font:12px/1.5 'DM Sans',sans-serif; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.space-message.jump-highlight { outline:2px solid var(--rose); box-shadow:0 0 0 5px rgba(197,143,145,.13); }
         .space-empty { color: var(--muted); text-align: center; font-size: 12px; padding: 25px 10px; }
         .space-hidden { display: none !important; }
         .space-top-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 15px; }
@@ -2573,12 +2579,26 @@
                 const isOwnMessage = wallCurrentUserId !== null && String(message.author_id) === String(wallCurrentUserId);
                 const card = document.createElement('article');
                 card.className = 'space-message ' + (isOwnMessage ? 'own' : 'other') + (message.parent_id ? ' reply' : '');
-                if (message.parent_id && byId.has(String(message.parent_id))) {
+                card.dataset.messageId = String(message.id);
+                if (message.parent_id) {
                     const parent = byId.get(String(message.parent_id));
-                    const context = document.createElement('div');
-                    context.className = 'space-message-time';
-                    context.textContent = 'Replying to ' + parent.author;
-                    card.appendChild(context);
+                    const quote = document.createElement('button');
+                    quote.type = 'button';
+                    quote.className = 'space-message-quote';
+                    quote.setAttribute('aria-label', parent ? 'Jump to the message being replied to' : 'Original message is unavailable');
+                    const quoteAuthor = document.createElement('strong');
+                    quoteAuthor.textContent = parent ? ('Replying to ' + (parent.author || 'Guest')) : 'Original message';
+                    const quoteText = document.createElement('span');
+                    quoteText.textContent = parent
+                        ? (parent.body && parent.body !== 'Photo' ? parent.body : (parent.attachment_caption || (parent.has_attachment ? '📷 Photo' : 'Message unavailable')))
+                        : 'This message may have been deleted.';
+                    quote.append(quoteAuthor, quoteText);
+                    if (parent) {
+                        quote.addEventListener('click', () => jumpToWallMessage(parent.id));
+                    } else {
+                        quote.disabled = true;
+                    }
+                    card.appendChild(quote);
                 }
 
                 const meta = document.createElement('div');
@@ -3116,10 +3136,35 @@
             }
         });
 
+        function getWallMessagePreview(message) {
+            if (!message) return 'Message unavailable';
+            if (message.body && message.body !== 'Photo') return message.body;
+            if (message.attachment_caption) return '📷 ' + message.attachment_caption;
+            if (message.has_attachment) return '📷 Photo';
+            return 'Message';
+        }
+
+        function jumpToWallMessage(messageId) {
+            const target = spaceMessages.querySelector('[data-message-id="' + String(messageId).replace(/[^0-9]/g, '') + '"]');
+            if (!target) {
+                spaceWallStatus.textContent = 'That original message is no longer available.';
+                return;
+            }
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            target.classList.add('jump-highlight');
+            window.setTimeout(() => target.classList.remove('jump-highlight'), 1800);
+        }
+
         function setWallReply(message) {
             wallReplyTo = message.id;
             const replyLabel = document.getElementById('spaceReplying');
-            replyLabel.textContent = 'Replying to ' + (message.author || 'message') + '. Your reply will appear in the wall.';
+            replyLabel.replaceChildren();
+            const heading = document.createElement('strong');
+            heading.textContent = 'Replying to ' + (message.author || 'message');
+            const preview = document.createElement('span');
+            preview.className = 'space-reply-preview-text';
+            preview.textContent = getWallMessagePreview(message);
+            replyLabel.append(heading, preview);
             replyLabel.style.display = 'block';
             document.getElementById('cancelSpaceReply').classList.remove('space-hidden');
             document.getElementById('spaceMessageInput').focus();
@@ -3128,7 +3173,7 @@
         function clearWallReply() {
             wallReplyTo = null;
             document.getElementById('spaceReplying').style.display = 'none';
-            document.getElementById('spaceReplying').textContent = '';
+            document.getElementById('spaceReplying').replaceChildren();
             document.getElementById('cancelSpaceReply').classList.add('space-hidden');
         }
 
