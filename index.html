@@ -978,6 +978,65 @@
                 animation-iteration-count: infinite !important;
             }
         }
+
+
+/* OUR LITTLE SPACE - LARGER CHAT EXPERIENCE */
+.space-container {
+    max-width: 900px;
+    width: 100%;
+}
+
+.space-panel {
+    padding: 28px;
+}
+
+.space-messages {
+    max-height: 600px;
+    min-height: 350px;
+    gap: 16px;
+    padding: 8px 4px 20px;
+}
+
+.space-message {
+    padding: 18px 20px;
+    border-radius: 14px;
+}
+
+.space-message-body {
+    font-size: 14px;
+    line-height: 1.9;
+}
+
+.space-composer textarea {
+    min-height: 150px;
+    padding: 17px;
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+@media (max-width: 480px) {
+    .space-container {
+        padding: 22px 12px;
+    }
+
+    .space-panel {
+        padding: 16px 12px;
+    }
+
+    .space-messages {
+        max-height: 500px;
+        min-height: 300px;
+    }
+
+    .space-message {
+        padding: 15px;
+    }
+
+    .space-composer textarea {
+        min-height: 130px;
+    }
+}
+
     </style>
 </head>
 
