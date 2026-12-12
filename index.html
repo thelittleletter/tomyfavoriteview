@@ -2348,6 +2348,7 @@
         let wallCurrentUserId = null;
         let wallPollTimer = null;
         let wallPresenceTimer = null;
+        let wallPresencePollTimer = null;
         let wallTypingTimer = null;
         let wallIsTyping = false;
         let wallSelectedImageData = null;
@@ -2483,12 +2484,14 @@
             if (wallPollTimer) clearInterval(wallPollTimer);
             wallPollTimer = setInterval(loadWallMessages, 10000);
             if (wallPresenceTimer) clearInterval(wallPresenceTimer);
+            if (wallPresencePollTimer) clearInterval(wallPresencePollTimer);
             updateWallPresence(false);
             loadWallPresence();
+            // Heartbeat stays lightweight; presence reads poll faster so short typing bursts are visible.
             wallPresenceTimer = setInterval(() => {
                 updateWallPresence(wallIsTyping);
-                loadWallPresence();
             }, 12000);
+            wallPresencePollTimer = setInterval(loadWallPresence, 1200);
         }
 
         async function loadWallMessages(options = {}) {
@@ -3129,9 +3132,11 @@
             const tokenToRevoke = wallToken;
             if (wallPollTimer) clearInterval(wallPollTimer);
             if (wallPresenceTimer) clearInterval(wallPresenceTimer);
+            if (wallPresencePollTimer) clearInterval(wallPresencePollTimer);
             if (wallTypingTimer) clearTimeout(wallTypingTimer);
             wallPollTimer = null;
             wallPresenceTimer = null;
+            wallPresencePollTimer = null;
             wallTypingTimer = null;
             wallIsTyping = false;
             if (tokenToRevoke) {
