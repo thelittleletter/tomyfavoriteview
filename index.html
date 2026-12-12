@@ -1315,6 +1315,49 @@
     .space-composer textarea { min-height: 68px !important; }
 }
 
+
+
+        /* INLINE SEND BUTTON BESIDE THE MESSAGE FIELD */
+        .space-input-row {
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+            width: 100%;
+        }
+        .space-input-row textarea {
+            flex: 1 1 auto;
+            min-width: 0;
+            width: 100%;
+        }
+        .space-input-row .space-send-icon {
+            flex: 0 0 46px;
+            width: 46px;
+            height: 46px;
+            min-width: 46px;
+            padding: 0;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 19px;
+            letter-spacing: 0;
+            line-height: 1;
+        }
+        .space-input-row .space-send-icon:disabled {
+            opacity: .6;
+            cursor: wait;
+            transform: none;
+        }
+        @media (max-width: 480px) {
+            .space-input-row { gap: 8px; }
+            .space-input-row .space-send-icon {
+                flex-basis: 42px;
+                width: 42px;
+                height: 42px;
+                min-width: 42px;
+            }
+        }
+
     </style>
 </head>
 
@@ -1908,7 +1951,10 @@
                     <div class="space-replying" id="spaceReplying"></div>
                     <div class="space-field">
                         <label for="spaceMessageInput">Leave a message</label>
-                        <textarea id="spaceMessageInput" maxlength="2000" placeholder="Write something here..."></textarea>
+                        <div class="space-input-row">
+                            <textarea id="spaceMessageInput" maxlength="2000" placeholder="Write something here..."></textarea>
+                            <button class="primary-button space-send-icon" id="spaceSendButton" type="submit" aria-label="Send message" title="Send message">&#10148;</button>
+                        </div>
                     </div>
                     <div class="space-attachment-tools">
                         <input id="spaceImageInput" type="file" accept="image/*" class="space-hidden">
@@ -1921,7 +1967,6 @@
                         <button class="space-link-button" id="removeSpaceAttachment" type="button">Remove</button>
                     </div>
                     <div class="space-actions">
-                        <button class="primary-button" id="spaceSendButton" type="submit">Send message &#9825;</button>
                         <button class="secondary-button space-hidden" type="button" id="cancelSpaceReply">Cancel reply</button>
                     </div>
                 </form>
@@ -3096,7 +3141,7 @@
             const body = input.value.trim();
             if (!body && !wallSelectedImageData) return;
             spaceSendButton.disabled = true;
-            spaceSendButton.textContent = 'Sending...';
+            spaceSendButton.innerHTML = '&#8230;';
             spaceWallStatus.textContent = '';
             try {
                 let result;
@@ -3124,7 +3169,7 @@
                 spaceWallStatus.textContent = error.message || 'Unable to send your message.';
             } finally {
                 spaceSendButton.disabled = false;
-                spaceSendButton.textContent = 'Send message ♡';
+                spaceSendButton.innerHTML = '&#10148;';
             }
         });
 
