@@ -858,6 +858,27 @@
         .space-message-time { color: var(--muted); font-size: 10px; }
         .space-message-body { color: #655957; font-size: 13px; line-height: 1.85; white-space: pre-wrap; }
         .space-reply-button { margin-top: 9px; border: 0; background: transparent; color: var(--dark-rose); font: 11px 'DM Sans', sans-serif; text-decoration: underline; cursor: pointer; }
+        .space-delete-button {
+            margin: 9px 0 0 12px; border: 0; background: transparent;
+            color: #a66d72; font: 11px 'DM Sans', sans-serif;
+            text-decoration: underline; cursor: pointer;
+        }
+        .space-delete-button:hover { color: #814b52; }
+        .space-management {
+            display: flex; flex-wrap: wrap; align-items: center;
+            justify-content: space-between; gap: 8px; margin: 0 0 14px;
+            padding: 12px 13px; border: 1px solid #eee4dc;
+            border-radius: 10px; background: #fffaf6;
+        }
+        .space-management .space-actions { margin: 0; justify-content: flex-end; }
+        .space-management-note { color: var(--muted); font-size: 10px; line-height: 1.5; }
+        .space-danger-button {
+            border: 1px solid #e4c9c8; border-radius: 999px;
+            background: #fff8f6; color: #9e696e;
+            padding: 9px 13px; font: 11px 'DM Sans', sans-serif;
+        }
+        .space-danger-button:hover { background: #f8ece9; }
+        .space-panel h3 { margin: 0 0 5px; color: var(--ink); font: 500 18px 'Playfair Display', serif; }
         .space-composer textarea { min-height: 105px; resize: vertical; }
         .space-replying { display: none; margin-bottom: 9px; color: var(--dark-rose); font-size: 11px; }
         .space-empty { color: var(--muted); text-align: center; font-size: 12px; padding: 25px 10px; }
@@ -1462,6 +1483,39 @@
                     <span id="spaceSignedInAs">Signed in</span>
                     <button class="space-link-button" type="button" id="spaceLogout">Log out</button>
                 </div>
+
+                <div class="space-management">
+                    <span class="space-management-note">Manage your shared space</span>
+                    <div class="space-actions">
+                        <button class="space-link-button" type="button" id="showChangePin">Change my PIN</button>
+                        <button class="space-danger-button" type="button" id="clearConversation">Clear conversation</button>
+                    </div>
+                </div>
+
+                <div id="changePinPanel" class="space-panel space-hidden" style="margin-bottom:14px;">
+                    <h3>Change your PIN &#9825;</h3>
+                    <p class="space-help">Enter your current PIN, then choose a new six-digit PIN.</p>
+                    <form id="changePinForm">
+                        <div class="space-field">
+                            <label for="currentWallPin">Current PIN</label>
+                            <input id="currentWallPin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="current-password" required placeholder="Enter your current PIN">
+                        </div>
+                        <div class="space-field">
+                            <label for="newWallPin">New six-digit PIN</label>
+                            <input id="newWallPin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" required placeholder="Choose a new PIN">
+                        </div>
+                        <div class="space-field">
+                            <label for="confirmWallPin">Confirm new PIN</label>
+                            <input id="confirmWallPin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" required placeholder="Enter the new PIN again">
+                        </div>
+                        <div class="space-actions">
+                            <button class="primary-button" id="changePinButton" type="submit">Save new PIN</button>
+                            <button class="secondary-button" id="cancelChangePin" type="button">Cancel</button>
+                        </div>
+                    </form>
+                    <p class="space-status" id="changePinStatus" role="status" aria-live="polite"></p>
+                </div>
+
                 <div class="space-messages" id="spaceMessages" aria-live="polite">
                     <p class="space-empty">Your messages will appear here.</p>
                 </div>
@@ -2072,17 +2126,140 @@
                 body.className = 'space-message-body';
                 body.textContent = message.body || '';
 
+                const actions = document.createElement('div');
                 const reply = document.createElement('button');
                 reply.type = 'button';
                 reply.className = 'space-reply-button';
                 reply.textContent = 'Reply';
                 reply.addEventListener('click', () => setWallReply(message));
 
-                card.append(meta, body, reply);
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.className = 'space-delete-button';
+                remove.textContent = 'Delete';
+                remove.setAttribute('aria-label', 'Delete this message for both users');
+                remove.addEventListener('click', () => deleteWallMessage(message.id));
+
+                actions.append(reply, remove);
+                card.append(meta, body, actions);
                 spaceMessages.appendChild(card);
             });
             spaceMessages.scrollTop = spaceMessages.scrollHeight;
         }
+
+        async function deleteWallMessage(messageId) {
+            if (!wallToken) return;
+            if (!confirm('Delete this message for both of you? This cannot be undone.')) return;
+
+            spaceWallStatus.textContent = 'Deleting message...';
+            try {
+                const result = await callWallRpc('delete_wall_message', {
+                    p_token: wallToken,
+                    p_message_id: messageId
+                });
+                if (!result.success) {
+                    throw new Error(result.error || 'Unable to delete this message.');
+                }
+
+                if (String(wallReplyTo) === String(messageId)) clearWallReply();
+                spaceWallStatus.textContent = 'Message deleted for both of you. ♡';
+                await loadWallMessages();
+            } catch (error) {
+                spaceWallStatus.textContent = error.message || 'Unable to delete this message.';
+            }
+        }
+
+        async function clearWallConversation() {
+            if (!wallToken) return;
+            if (!confirm('Clear the entire conversation for both of you? All messages will be permanently deleted. This cannot be undone.')) return;
+
+            const clearButton = document.getElementById('clearConversation');
+            clearButton.disabled = true;
+            clearButton.textContent = 'Clearing...';
+            spaceWallStatus.textContent = '';
+            try {
+                const result = await callWallRpc('clear_wall_messages', {
+                    p_token: wallToken
+                });
+                if (!result.success) {
+                    throw new Error(result.error || 'Unable to clear the conversation.');
+                }
+
+                clearWallReply();
+                spaceWallStatus.textContent = 'Your shared conversation has been cleared. ♡';
+                await loadWallMessages();
+            } catch (error) {
+                spaceWallStatus.textContent = error.message || 'Unable to clear the conversation.';
+            } finally {
+                clearButton.disabled = false;
+                clearButton.textContent = 'Clear conversation';
+            }
+        }
+
+        document.getElementById('clearConversation').addEventListener('click', clearWallConversation);
+
+        const changePinPanel = document.getElementById('changePinPanel');
+        const changePinForm = document.getElementById('changePinForm');
+        const changePinButton = document.getElementById('changePinButton');
+        const changePinStatus = document.getElementById('changePinStatus');
+
+        document.getElementById('showChangePin').addEventListener('click', () => {
+            changePinStatus.textContent = '';
+            changePinForm.reset();
+            changePinPanel.classList.remove('space-hidden');
+            document.getElementById('currentWallPin').focus();
+        });
+
+        document.getElementById('cancelChangePin').addEventListener('click', () => {
+            changePinForm.reset();
+            changePinStatus.textContent = '';
+            changePinPanel.classList.add('space-hidden');
+        });
+
+        changePinForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            if (!wallToken || changePinButton.disabled) return;
+
+            const currentPin = document.getElementById('currentWallPin').value;
+            const newPin = document.getElementById('newWallPin').value;
+            const confirmPin = document.getElementById('confirmWallPin').value;
+
+            if (!/^\d{6}$/.test(currentPin) || !/^\d{6}$/.test(newPin)) {
+                changePinStatus.textContent = 'Each PIN must contain exactly six digits.';
+                return;
+            }
+            if (newPin !== confirmPin) {
+                changePinStatus.textContent = 'The new PINs do not match.';
+                return;
+            }
+            if (newPin === currentPin) {
+                changePinStatus.textContent = 'Please choose a PIN different from your current one.';
+                return;
+            }
+
+            changePinButton.disabled = true;
+            changePinButton.textContent = 'Updating...';
+            changePinStatus.textContent = '';
+            try {
+                const result = await callWallRpc('change_wall_pin', {
+                    p_token: wallToken,
+                    p_current_pin: currentPin,
+                    p_new_pin: newPin
+                });
+                if (!result.success) {
+                    throw new Error(result.error || 'Unable to change your PIN.');
+                }
+
+                changePinForm.reset();
+                changePinPanel.classList.add('space-hidden');
+                spaceWallStatus.textContent = 'Your PIN has been changed successfully. ♡';
+            } catch (error) {
+                changePinStatus.textContent = error.message || 'Unable to change your PIN.';
+            } finally {
+                changePinButton.disabled = false;
+                changePinButton.textContent = 'Save new PIN';
+            }
+        });
 
         function setWallReply(message) {
             wallReplyTo = message.id;
@@ -2137,6 +2314,9 @@
             wallUser = null;
             clearWallReply();
             spaceMessageForm.reset();
+            changePinForm.reset();
+            changePinStatus.textContent = '';
+            changePinPanel.classList.add('space-hidden');
             spaceLoginStatus.textContent = 'You have been signed out.';
             showSpacePanel('login');
             if (tokenToRevoke) {
