@@ -1119,10 +1119,15 @@
 .space-message.reply { margin-left:0; }
 .space-message-body { font-size:14px; line-height:1.8; }
 .space-message-media { display:block; width:min(100%, 440px); max-height:360px; object-fit:cover; border-radius:12px; margin-top:8px; cursor:zoom-in; }
-.space-reaction-row { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
-.space-reaction-chip, .space-react-button { border:1px solid #eadbd6; background:#fffdfb; color:var(--ink); border-radius:999px; padding:5px 9px; font:12px 'DM Sans',sans-serif; cursor:pointer; }
+.space-reaction-row { display:flex; align-items:center; flex-wrap:wrap; gap:5px; margin-top:7px; position:relative; min-height:22px; }
+.space-reaction-chip { border:1px solid #eadbd6; background:#fffdfb; color:var(--ink); border-radius:999px; padding:2px 7px; font:11px 'DM Sans',sans-serif; line-height:1.4; cursor:pointer; }
 .space-reaction-chip.mine { border-color:var(--rose); background:#f8e9e8; }
-.space-react-button { padding:5px 8px; }
+.space-reaction-trigger { width:23px; height:23px; display:inline-flex; align-items:center; justify-content:center; border:1px solid #eadbd6; border-radius:50%; background:rgba(255,253,251,.9); color:var(--dark-rose); font-size:14px; cursor:pointer; padding:0; opacity:.72; }
+.space-reaction-trigger:hover, .space-reaction-trigger[aria-expanded="true"] { opacity:1; background:#f8e9e8; }
+.space-reaction-menu { display:none; align-items:center; gap:3px; padding:4px; border:1px solid #eadbd6; border-radius:999px; background:#fffdfb; box-shadow:0 4px 16px rgba(80,55,45,.12); }
+.space-reaction-menu.visible { display:flex; }
+.space-react-button { border:0; background:transparent; border-radius:50%; width:29px; height:29px; padding:0; font-size:17px; cursor:pointer; }
+.space-react-button:hover { background:#f7ece8; }
 .space-message-actions { display:flex; align-items:center; flex-wrap:wrap; gap:4px; }
 .space-attachment-tools { display:flex; align-items:center; flex-wrap:wrap; gap:9px; margin:8px 0 10px; }
 .space-attach-button { border:1px solid #e8d8d1; background:#fffaf6; color:var(--dark-rose); border-radius:999px; padding:10px 14px; font:12px 'DM Sans',sans-serif; }
@@ -2421,15 +2426,36 @@
                     chip.addEventListener('click', () => toggleWallReaction(message.id, reaction.emoji));
                     reactions.appendChild(chip);
                 });
+
+                // Keep reaction choices tucked away until someone asks for them.
+                const reactionTrigger = document.createElement('button');
+                reactionTrigger.type = 'button';
+                reactionTrigger.className = 'space-reaction-trigger';
+                reactionTrigger.textContent = '+';
+                reactionTrigger.title = 'Add a reaction';
+                reactionTrigger.setAttribute('aria-label', 'Add a reaction');
+                reactionTrigger.setAttribute('aria-expanded', 'false');
+
+                const reactionMenu = document.createElement('div');
+                reactionMenu.className = 'space-reaction-menu';
                 ['❤️','🥹','😂','😍','👍'].forEach(emoji => {
                     const react = document.createElement('button');
                     react.type = 'button';
                     react.className = 'space-react-button';
                     react.textContent = emoji;
                     react.setAttribute('aria-label', 'React with ' + emoji);
-                    react.addEventListener('click', () => toggleWallReaction(message.id, emoji));
-                    reactions.appendChild(react);
+                    react.addEventListener('click', () => {
+                        reactionMenu.classList.remove('visible');
+                        reactionTrigger.setAttribute('aria-expanded', 'false');
+                        toggleWallReaction(message.id, emoji);
+                    });
+                    reactionMenu.appendChild(react);
                 });
+                reactionTrigger.addEventListener('click', () => {
+                    const isOpen = reactionMenu.classList.toggle('visible');
+                    reactionTrigger.setAttribute('aria-expanded', String(isOpen));
+                });
+                reactions.append(reactionTrigger, reactionMenu);
                 card.appendChild(reactions);
 
                 const actions = document.createElement('div');
