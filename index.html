@@ -1262,6 +1262,59 @@
     }
 }
 
+    
+
+/* COMPACT MESSAGE DENSITY — show more conversation at once */
+.space-messages {
+    gap: 9px !important;
+    padding: 14px clamp(12px, 2vw, 26px) 18px !important;
+    max-height: min(78vh, 920px) !important;
+}
+.space-message {
+    padding: 9px 13px !important;
+    border-radius: 15px !important;
+}
+.space-message-meta {
+    gap: 8px !important;
+    margin-bottom: 4px !important;
+}
+.space-message-author { font-size: 11px !important; }
+.space-message-time { font-size: 9px !important; }
+.space-message-time-tools { gap: 4px !important; }
+.space-reaction-trigger, .space-more-trigger {
+    width: 21px !important; height: 21px !important;
+}
+.space-message-body {
+    font-size: 13px !important;
+    line-height: 1.5 !important;
+}
+.space-reaction-row { margin-top: 3px !important; gap: 3px !important; }
+.space-reaction-chip { padding: 1px 6px !important; font-size: 10px !important; }
+.space-message-media {
+    max-height: 250px !important;
+    width: min(100%, 380px) !important;
+    margin-top: 6px !important;
+}
+.space-composer { margin-top: 12px !important; }
+.space-composer textarea {
+    min-height: 76px !important;
+    padding: 11px 13px !important;
+    line-height: 1.5 !important;
+}
+@media (max-width: 700px) {
+    .space-messages {
+        min-height: 420px !important;
+        max-height: 76vh !important;
+        gap: 7px !important;
+        padding: 11px 7px 15px !important;
+    }
+    .space-message { padding: 8px 10px !important; max-width: 94% !important; }
+    .space-message-body { font-size: 12px !important; line-height: 1.48 !important; }
+    .space-message-meta { gap: 5px !important; margin-bottom: 3px !important; }
+    .space-message-media { max-height: 210px !important; }
+    .space-composer textarea { min-height: 68px !important; }
+}
+
     </style>
 </head>
 
