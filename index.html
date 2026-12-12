@@ -1099,6 +1099,51 @@
 }
 
 
+
+
+/* OUR LITTLE SPACE — MESSENGER-INSPIRED CHAT + NEW FEATURES */
+.space-container {
+    max-width: 1320px;
+    width: min( calc(100% - 28px), 1320px );
+}
+.space-wall-shell { width:100%; }
+.space-wall-headerline { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:0 0 14px; }
+.space-presence { color:var(--muted); font-size:12px; display:flex; align-items:center; gap:8px; min-height:20px; }
+.space-presence-dot { width:8px; height:8px; border-radius:50%; background:#b7aaa4; display:inline-block; }
+.space-presence-dot.online { background:#55a878; box-shadow:0 0 0 3px rgba(85,168,120,.13); }
+.space-typing { min-height:18px; color:var(--dark-rose); font-size:11px; font-style:italic; margin:0 0 8px 4px; }
+.space-messages { max-height: min(68vh, 760px); min-height:420px; padding:18px 12px 24px; gap:14px; background:#fffdfb; border:1px solid #f0e7e0; border-radius:16px; }
+.space-message { width:fit-content; max-width:min(78%, 780px); min-width:120px; padding:14px 17px; border-radius:18px; box-shadow:0 2px 8px rgba(80,55,45,.035); }
+.space-message.own { align-self:flex-end; background:#f5e8e6; border-color:#ead5d3; border-bottom-right-radius:6px; }
+.space-message.other { align-self:flex-start; background:#fffaf6; border-color:#eee4dc; border-bottom-left-radius:6px; }
+.space-message.reply { margin-left:0; }
+.space-message-body { font-size:14px; line-height:1.8; }
+.space-message-media { display:block; width:min(100%, 440px); max-height:360px; object-fit:cover; border-radius:12px; margin-top:8px; cursor:zoom-in; }
+.space-reaction-row { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.space-reaction-chip, .space-react-button { border:1px solid #eadbd6; background:#fffdfb; color:var(--ink); border-radius:999px; padding:5px 9px; font:12px 'DM Sans',sans-serif; cursor:pointer; }
+.space-reaction-chip.mine { border-color:var(--rose); background:#f8e9e8; }
+.space-react-button { padding:5px 8px; }
+.space-message-actions { display:flex; align-items:center; flex-wrap:wrap; gap:4px; }
+.space-attachment-tools { display:flex; align-items:center; flex-wrap:wrap; gap:9px; margin:8px 0 10px; }
+.space-attach-button { border:1px solid #e8d8d1; background:#fffaf6; color:var(--dark-rose); border-radius:999px; padding:10px 14px; font:12px 'DM Sans',sans-serif; }
+.space-attach-preview { display:flex; align-items:flex-start; gap:12px; padding:10px; margin:8px 0; border:1px solid #eadbd6; border-radius:12px; background:#fffaf6; }
+.space-attach-preview img { width:88px; height:88px; object-fit:cover; border-radius:9px; }
+.space-attach-preview input { flex:1; min-width:0; border:1px solid #e5d8ce; border-radius:8px; padding:10px; font:13px 'DM Sans',sans-serif; }
+.space-image-viewer { position:fixed; inset:0; z-index:9999; display:none; align-items:center; justify-content:center; padding:20px; background:rgba(34,25,24,.88); }
+.space-image-viewer.visible { display:flex; }
+.space-image-viewer img { max-width:min(96vw,1200px); max-height:88vh; object-fit:contain; border-radius:12px; }
+.space-image-viewer button { position:absolute; top:18px; right:18px; border:1px solid rgba(255,255,255,.5); background:rgba(255,255,255,.12); color:white; border-radius:999px; padding:10px 14px; }
+.space-composer textarea { min-height:90px; }
+@media (max-width:700px) {
+  .space-container { width:calc(100% - 12px); padding:18px 8px; }
+  .space-panel { padding:14px 10px; }
+  .space-messages { min-height:340px; max-height:62vh; padding:12px 7px 18px; }
+  .space-message { max-width:92%; padding:12px 13px; }
+  .space-message-body { font-size:13px; }
+  .space-message-media { max-height:280px; }
+  .space-wall-headerline { align-items:flex-start; }
+}
+
     </style>
 </head>
 
@@ -1627,7 +1672,7 @@
                 <div class="space-management">
                     <span class="space-management-note">Manage your shared space</span>
                     <div class="space-actions">
-                        <button class="space-link-button" type="button" id="showChangeNickname">Change my nickname</button>
+                        <button class="space-link-button" type="button" id="showChangeNickname">Manage nicknames</button>
                         <button class="space-link-button" type="button" id="showChangePin">Change my PIN</button>
                         <button class="space-danger-button" type="button" id="clearConversation">Clear conversation</button>
                     </div>
@@ -1635,8 +1680,15 @@
 
                 <div id="changeNicknamePanel" class="space-panel space-hidden" style="margin-bottom:14px;">
                     <h3>Change your nickname &#9825;</h3>
-                    <p class="space-help">Your new nickname will appear on your previous messages too.</p>
+                    <p class="space-help">Choose whose displayed name to update. Mark can also change April's nickname.</p>
                     <form id="changeNicknameForm">
+                        <div class="space-field">
+                            <label for="nicknameTarget">Whose nickname?</label>
+                            <select id="nicknameTarget" required>
+                                <option value="self">My nickname</option>
+                                <option value="april">April's nickname</option>
+                            </select>
+                        </div>
                         <div class="space-field">
                             <label for="newWallNickname">New nickname</label>
                             <input id="newWallNickname" type="text" maxlength="40" autocomplete="nickname" required placeholder="Choose a nickname">
@@ -1673,6 +1725,11 @@
                     <p class="space-status" id="changePinStatus" role="status" aria-live="polite"></p>
                 </div>
 
+                <div class="space-wall-headerline">
+                    <div class="space-presence" id="spacePresence" aria-live="polite"><span class="space-presence-dot"></span><span>Checking who's here...</span></div>
+                    <div class="space-presence" id="spaceLastSeen"></div>
+                </div>
+                <div class="space-typing" id="spaceTyping" aria-live="polite"></div>
                 <div class="space-messages" id="spaceMessages" aria-live="polite">
                     <p class="space-empty">Your messages will appear here.</p>
                 </div>
@@ -1680,7 +1737,17 @@
                     <div class="space-replying" id="spaceReplying"></div>
                     <div class="space-field">
                         <label for="spaceMessageInput">Leave a message</label>
-                        <textarea id="spaceMessageInput" maxlength="2000" required placeholder="Write something here..." ></textarea>
+                        <textarea id="spaceMessageInput" maxlength="2000" placeholder="Write something here..."></textarea>
+                    </div>
+                    <div class="space-attachment-tools">
+                        <input id="spaceImageInput" type="file" accept="image/*" class="space-hidden">
+                        <button class="space-attach-button" id="spaceAttachButton" type="button">🖼️ Attach photo</button>
+                        <span class="space-help">Photos are resized before sending (up to 600 KB).</span>
+                    </div>
+                    <div id="spaceAttachmentPreview" class="space-attach-preview space-hidden">
+                        <img id="spaceAttachmentPreviewImage" alt="Photo preview">
+                        <input id="spaceImageCaption" type="text" maxlength="180" placeholder="Add a caption (optional)">
+                        <button class="space-link-button" id="removeSpaceAttachment" type="button">Remove</button>
                     </div>
                     <div class="space-actions">
                         <button class="primary-button" id="spaceSendButton" type="submit">Send message &#9825;</button>
@@ -1695,6 +1762,11 @@
             </div>
         </div>
     </section>
+
+    <div class="space-image-viewer" id="spaceImageViewer" role="dialog" aria-modal="true" aria-label="Photo viewer">
+        <button type="button" id="closeSpaceImageViewer">Close &#10005;</button>
+        <img id="spaceImageViewerImage" alt="Shared photo">
+    </div>
 
     <!-- CONFIRMATION MODAL -->
 
@@ -2104,6 +2176,12 @@
         let wallUser = null;
         let wallCurrentUserId = null;
         let wallPollTimer = null;
+        let wallPresenceTimer = null;
+        let wallTypingTimer = null;
+        let wallIsTyping = false;
+        let wallSelectedImageData = null;
+        let wallImageCache = new Map();
+        let wallPresencePollBusy = false;
         let wallReplyTo = null;
         let wallEditingMessageId = null;
 
@@ -2232,7 +2310,14 @@
             spaceWallStatus.textContent = '';
             loadWallMessages();
             if (wallPollTimer) clearInterval(wallPollTimer);
-            wallPollTimer = setInterval(loadWallMessages, 12000);
+            wallPollTimer = setInterval(loadWallMessages, 10000);
+            if (wallPresenceTimer) clearInterval(wallPresenceTimer);
+            updateWallPresence(false);
+            loadWallPresence();
+            wallPresenceTimer = setInterval(() => {
+                updateWallPresence(wallIsTyping);
+                loadWallPresence();
+            }, 12000);
         }
 
         async function loadWallMessages(options = {}) {
@@ -2252,9 +2337,7 @@
 
         function renderWallMessages(messages, forceBottom = false) {
             const previousScrollTop = spaceMessages.scrollTop;
-            const wasNearBottom =
-                spaceMessages.scrollHeight - spaceMessages.scrollTop - spaceMessages.clientHeight < 60;
-
+            const wasNearBottom = spaceMessages.scrollHeight - spaceMessages.scrollTop - spaceMessages.clientHeight < 70;
             spaceMessages.replaceChildren();
             if (!messages.length) {
                 const empty = document.createElement('p');
@@ -2268,9 +2351,9 @@
 
             const byId = new Map(messages.map(message => [String(message.id), message]));
             messages.forEach(message => {
+                const isOwnMessage = wallCurrentUserId !== null && String(message.author_id) === String(wallCurrentUserId);
                 const card = document.createElement('article');
-                card.className = 'space-message' + (message.parent_id ? ' reply' : '');
-
+                card.className = 'space-message ' + (isOwnMessage ? 'own' : 'other') + (message.parent_id ? ' reply' : '');
                 if (message.parent_id && byId.has(String(message.parent_id))) {
                     const parent = byId.get(String(message.parent_id));
                     const context = document.createElement('div');
@@ -2290,8 +2373,6 @@
                 if (!Number.isNaN(date.getTime())) {
                     time.dateTime = date.toISOString();
                     time.textContent = date.toLocaleString();
-                } else {
-                    time.textContent = '';
                 }
                 if (message.edited_at) {
                     const edited = document.createElement('span');
@@ -2300,24 +2381,66 @@
                     time.appendChild(edited);
                 }
                 meta.append(author, time);
+                card.appendChild(meta);
 
-                const body = document.createElement('p');
-                body.className = 'space-message-body';
-                body.textContent = message.body || '';
+                if (message.body && message.body !== 'Photo') {
+                    const body = document.createElement('p');
+                    body.className = 'space-message-body';
+                    body.textContent = message.body;
+                    card.appendChild(body);
+                }
+                if (message.has_attachment) {
+                    const photo = document.createElement('img');
+                    photo.className = 'space-message-media';
+                    photo.alt = message.attachment_caption || 'Shared photo';
+                    photo.loading = 'lazy';
+                    const cachedPhoto = wallImageCache.get(String(message.id));
+                    if (cachedPhoto) photo.src = cachedPhoto;
+                    photo.addEventListener('click', async () => {
+                        const imageData = wallImageCache.get(String(message.id)) || await loadWallImage(message.id);
+                        if (imageData) openWallImage(imageData);
+                    });
+                    card.appendChild(photo);
+                    if (!photo.src) loadWallImage(message.id).then(data => { if (data) photo.src = data; });
+                    if (message.attachment_caption) {
+                        const caption = document.createElement('p');
+                        caption.className = 'space-message-body';
+                        caption.textContent = message.attachment_caption;
+                        card.appendChild(caption);
+                    }
+                }
+
+                const reactions = document.createElement('div');
+                reactions.className = 'space-reaction-row';
+                (Array.isArray(message.reactions) ? message.reactions : []).forEach(reaction => {
+                    const chip = document.createElement('button');
+                    chip.type = 'button';
+                    chip.className = 'space-reaction-chip' + (reaction.reacted_by_me ? ' mine' : '');
+                    chip.textContent = reaction.emoji + ' ' + reaction.count;
+                    chip.title = 'Toggle your ' + reaction.emoji + ' reaction';
+                    chip.addEventListener('click', () => toggleWallReaction(message.id, reaction.emoji));
+                    reactions.appendChild(chip);
+                });
+                ['❤️','🥹','😂','😍','👍'].forEach(emoji => {
+                    const react = document.createElement('button');
+                    react.type = 'button';
+                    react.className = 'space-react-button';
+                    react.textContent = emoji;
+                    react.setAttribute('aria-label', 'React with ' + emoji);
+                    react.addEventListener('click', () => toggleWallReaction(message.id, emoji));
+                    reactions.appendChild(react);
+                });
+                card.appendChild(reactions);
 
                 const actions = document.createElement('div');
+                actions.className = 'space-message-actions';
                 const reply = document.createElement('button');
                 reply.type = 'button';
                 reply.className = 'space-reply-button';
                 reply.textContent = 'Reply';
                 reply.addEventListener('click', () => setWallReply(message));
-
                 actions.appendChild(reply);
-
-                const isOwnMessage = wallCurrentUserId !== null &&
-                    String(message.author_id) === String(wallCurrentUserId);
-
-                if (isOwnMessage) {
+                if (isOwnMessage && !message.has_attachment) {
                     const edit = document.createElement('button');
                     edit.type = 'button';
                     edit.className = 'space-edit-button';
@@ -2325,27 +2448,168 @@
                     edit.addEventListener('click', () => beginEditWallMessage(message, card));
                     actions.appendChild(edit);
                 }
-
                 const remove = document.createElement('button');
                 remove.type = 'button';
                 remove.className = 'space-delete-button';
                 remove.textContent = 'Delete';
                 remove.setAttribute('aria-label', 'Delete this message for both users');
                 remove.addEventListener('click', () => deleteWallMessage(message.id));
-
                 actions.appendChild(remove);
-                card.append(meta, body, actions);
+                card.appendChild(actions);
                 spaceMessages.appendChild(card);
             });
+            if (forceBottom || wasNearBottom) spaceMessages.scrollTop = spaceMessages.scrollHeight;
+            else spaceMessages.scrollTop = previousScrollTop;
+        }
 
-            // Keep the reader's position during polling. Only follow the newest
-            // message if they were already near the bottom or just sent a message.
-            if (forceBottom || wasNearBottom) {
-                spaceMessages.scrollTop = spaceMessages.scrollHeight;
-            } else {
-                spaceMessages.scrollTop = previousScrollTop;
+        async function loadWallImage(messageId) {
+            const key = String(messageId);
+            if (wallImageCache.has(key)) return wallImageCache.get(key);
+            if (!wallToken) return null;
+            try {
+                const result = await callWallRpc('get_wall_image', { p_token: wallToken, p_message_id: messageId });
+                if (!result.ok || !result.image_data) return null;
+                wallImageCache.set(key, result.image_data);
+                return result.image_data;
+            } catch (error) { return null; }
+        }
+
+        async function toggleWallReaction(messageId, emoji) {
+            if (!wallToken) return;
+            try {
+                const result = await callWallRpc('toggle_wall_reaction', {
+                    p_token: wallToken, p_message_id: messageId, p_emoji: emoji
+                });
+                if (!result.ok) throw new Error(result.error || 'Unable to save reaction.');
+                await loadWallMessages();
+            } catch (error) {
+                spaceWallStatus.textContent = error.message || 'Unable to save reaction.';
             }
         }
+
+        async function updateWallPresence(isTyping) {
+            if (!wallToken) return;
+            try {
+                const result = await callWallRpc('set_wall_presence', {
+                    p_token: wallToken, p_is_typing: Boolean(isTyping)
+                });
+                if (!result.ok && result.error) throw new Error(result.error);
+            } catch (error) {
+                // Presence is supplementary; a temporary network error should not stop chat.
+            }
+        }
+
+        async function loadWallPresence() {
+            if (!wallToken || wallPresencePollBusy) return;
+            wallPresencePollBusy = true;
+            try {
+                const result = await callWallRpc('get_wall_presence', { p_token: wallToken });
+                if (!result.ok) return;
+                const other = (result.users || []).find(user => String(user.user_id) !== String(wallCurrentUserId));
+                const presence = document.getElementById('spacePresence');
+                const lastSeen = document.getElementById('spaceLastSeen');
+                const typing = document.getElementById('spaceTyping');
+                presence.replaceChildren();
+                const dot = document.createElement('span');
+                dot.className = 'space-presence-dot' + (other && other.online ? ' online' : '');
+                const label = document.createElement('span');
+                label.textContent = other ? (other.display_name + (other.online ? ' is online' : ' is offline')) : 'Your private space';
+                presence.append(dot, label);
+                lastSeen.textContent = other && !other.online && other.last_seen ? 'Last seen ' + new Date(other.last_seen).toLocaleString() : '';
+                typing.textContent = other && other.online && other.is_typing ? (other.display_name + ' is typing…') : '';
+            } catch (error) {
+                // Keep the last known status visible if polling briefly fails.
+            } finally {
+                wallPresencePollBusy = false;
+            }
+        }
+
+        function scheduleWallTyping() {
+            if (!wallToken) return;
+            if (!wallIsTyping) {
+                wallIsTyping = true;
+                updateWallPresence(true);
+            }
+            if (wallTypingTimer) clearTimeout(wallTypingTimer);
+            wallTypingTimer = setTimeout(() => {
+                wallIsTyping = false;
+                updateWallPresence(false);
+            }, 2200);
+        }
+
+        function openWallImage(src) {
+            document.getElementById('spaceImageViewerImage').src = src;
+            document.getElementById('spaceImageViewer').classList.add('visible');
+        }
+        function closeWallImage() {
+            document.getElementById('spaceImageViewer').classList.remove('visible');
+            document.getElementById('spaceImageViewerImage').removeAttribute('src');
+        }
+        document.getElementById('closeSpaceImageViewer').addEventListener('click', closeWallImage);
+        document.getElementById('spaceImageViewer').addEventListener('click', event => {
+            if (event.target.id === 'spaceImageViewer') closeWallImage();
+        });
+        document.addEventListener('keydown', event => { if (event.key === 'Escape') closeWallImage(); });
+
+        const spaceMessageInput = document.getElementById('spaceMessageInput');
+        spaceMessageInput.addEventListener('input', scheduleWallTyping);
+
+        const spaceImageInput = document.getElementById('spaceImageInput');
+        const spaceAttachmentPreview = document.getElementById('spaceAttachmentPreview');
+        const spaceImageCaption = document.getElementById('spaceImageCaption');
+        document.getElementById('spaceAttachButton').addEventListener('click', () => spaceImageInput.click());
+        document.getElementById('removeSpaceAttachment').addEventListener('click', clearWallAttachment);
+        function clearWallAttachment() {
+            wallSelectedImageData = null;
+            spaceImageInput.value = '';
+            spaceImageCaption.value = '';
+            document.getElementById('spaceAttachmentPreviewImage').removeAttribute('src');
+            spaceAttachmentPreview.classList.add('space-hidden');
+        }
+        spaceImageInput.addEventListener('change', async () => {
+            const file = spaceImageInput.files && spaceImageInput.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                spaceWallStatus.textContent = 'Please choose an image file.';
+                clearWallAttachment();
+                return;
+            }
+            if (file.size > 12 * 1024 * 1024) {
+                spaceWallStatus.textContent = 'Please choose a photo smaller than 12 MB.';
+                clearWallAttachment();
+                return;
+            }
+            try {
+                const image = await new Promise((resolve, reject) => {
+                    const img = new Image();
+                    img.onload = () => resolve(img);
+                    img.onerror = reject;
+                    img.src = URL.createObjectURL(file);
+                });
+                const maxSide = 960;
+                const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(image.width * scale));
+                canvas.height = Math.max(1, Math.round(image.height * scale));
+                const context = canvas.getContext('2d');
+                context.drawImage(image, 0, 0, canvas.width, canvas.height);
+                let quality = 0.72;
+                let data = canvas.toDataURL('image/jpeg', quality);
+                while (data.length > 240000 && quality > 0.34) {
+                    quality -= 0.07;
+                    data = canvas.toDataURL('image/jpeg', quality);
+                }
+                if (data.length > 240000) throw new Error('This photo is still too large after compression. Please choose another image.');
+                wallSelectedImageData = data;
+                document.getElementById('spaceAttachmentPreviewImage').src = data;
+                spaceAttachmentPreview.classList.remove('space-hidden');
+                spaceWallStatus.textContent = 'Photo ready to send. ♡';
+                URL.revokeObjectURL(image.src);
+            } catch (error) {
+                spaceWallStatus.textContent = error.message || 'Unable to prepare this photo.';
+                clearWallAttachment();
+            }
+        });
 
         function beginEditWallMessage(message, card) {
             if (!wallToken || String(message.author_id) !== String(wallCurrentUserId)) return;
@@ -2467,11 +2731,22 @@
         const changeNicknameStatus = document.getElementById('changeNicknameStatus');
         const newWallNickname = document.getElementById('newWallNickname');
 
+        const nicknameTarget = document.getElementById('nicknameTarget');
         document.getElementById('showChangeNickname').addEventListener('click', () => {
             changeNicknameStatus.textContent = '';
+            nicknameTarget.value = 'self';
+            nicknameTarget.querySelector('option[value="april"]').disabled = String(wallCurrentUserId) !== 'mark';
             newWallNickname.value = wallUser || '';
             changeNicknamePanel.classList.remove('space-hidden');
             newWallNickname.focus();
+        });
+        nicknameTarget.addEventListener('change', async () => {
+            const target = nicknameTarget.value === 'april' ? 'april' : String(wallCurrentUserId);
+            if (target === String(wallCurrentUserId)) { newWallNickname.value = wallUser || ''; return; }
+            try {
+                const result = await callWallRpc('get_wall_nickname', { p_token: wallToken, p_target_user: target });
+                if (result.ok) newWallNickname.value = result.display_name || '';
+            } catch (error) { /* form remains editable */ }
         });
 
         document.getElementById('cancelChangeNickname').addEventListener('click', () => {
@@ -2493,16 +2768,20 @@
             changeNicknameButton.textContent = 'Saving...';
             changeNicknameStatus.textContent = '';
             try {
-                const result = await callWallRpc('change_wall_nickname', {
+                const targetUser = nicknameTarget.value === 'april' ? 'april' : String(wallCurrentUserId);
+                const result = await callWallRpc('manage_wall_nickname', {
                     p_token: wallToken,
+                    p_target_user: targetUser,
                     p_display_name: nickname
                 });
-                if (!result.ok) throw new Error(result.error || 'Unable to change your nickname.');
-                wallUser = result.display_name || nickname;
-                document.getElementById('spaceSignedInAs').textContent = 'Signed in as ' + wallUser;
+                if (!result.ok) throw new Error(result.error || 'Unable to change this nickname.');
+                if (targetUser === String(wallCurrentUserId)) {
+                    wallUser = result.display_name || nickname;
+                    document.getElementById('spaceSignedInAs').textContent = 'Signed in as ' + wallUser;
+                }
                 changeNicknamePanel.classList.add('space-hidden');
                 changeNicknameForm.reset();
-                spaceWallStatus.textContent = 'Your nickname has been updated. ♡';
+                spaceWallStatus.textContent = 'Nickname updated. ♡';
                 await loadWallMessages();
             } catch (error) {
                 changeNicknameStatus.textContent = error.message || 'Unable to change your nickname.';
@@ -2598,19 +2877,31 @@
             if (!wallToken || spaceSendButton.disabled) return;
             const input = document.getElementById('spaceMessageInput');
             const body = input.value.trim();
-            if (!body) return;
+            if (!body && !wallSelectedImageData) return;
             spaceSendButton.disabled = true;
             spaceSendButton.textContent = 'Sending...';
             spaceWallStatus.textContent = '';
             try {
-                const result = await callWallRpc('post_wall_message', {
-                    p_token: wallToken,
-                    p_body: body,
-                    p_parent_id: wallReplyTo
-                });
+                let result;
+                if (wallSelectedImageData) {
+                    result = await callWallRpc('post_wall_image', {
+                        p_token: wallToken,
+                        p_image_data: wallSelectedImageData,
+                        p_caption: spaceImageCaption.value.trim(),
+                        p_parent_id: wallReplyTo
+                    });
+                } else {
+                    result = await callWallRpc('post_wall_message', {
+                        p_token: wallToken, p_body: body, p_parent_id: wallReplyTo
+                    });
+                }
                 if (!result.ok) throw new Error(result.error || 'Your message could not be sent.');
                 input.value = '';
+                clearWallAttachment();
                 clearWallReply();
+                wallIsTyping = false;
+                if (wallTypingTimer) clearTimeout(wallTypingTimer);
+                updateWallPresence(false);
                 await loadWallMessages({ forceBottom: true });
             } catch (error) {
                 spaceWallStatus.textContent = error.message || 'Unable to send your message.';
@@ -2623,7 +2914,16 @@
         async function logoutWall() {
             const tokenToRevoke = wallToken;
             if (wallPollTimer) clearInterval(wallPollTimer);
+            if (wallPresenceTimer) clearInterval(wallPresenceTimer);
+            if (wallTypingTimer) clearTimeout(wallTypingTimer);
             wallPollTimer = null;
+            wallPresenceTimer = null;
+            wallTypingTimer = null;
+            wallIsTyping = false;
+            if (tokenToRevoke) {
+                try { await callWallRpc('set_wall_offline', { p_token: tokenToRevoke }); } catch (error) { /* continue signing out */ }
+            }
+            wallImageCache.clear();
             wallToken = null;
             wallUser = null;
             wallCurrentUserId = null;
