@@ -921,7 +921,9 @@
         @media (max-width: 480px) {
             .space-container { padding: 28px 18px; }
             .space-panel { padding: 17px; }
-            .space-message-meta { flex-direction: column; gap: 3px; }
+            .space-message-meta { flex-direction:row; align-items:flex-start; gap:6px; }
+            .space-message-time-tools { gap:4px; }
+            .space-message-time-tools .space-message-time { font-size:9px; }
         }
 
         /* MOBILE RESPONSIVENESS */
@@ -1119,11 +1121,23 @@
 .space-message.reply { margin-left:0; }
 .space-message-body { font-size:14px; line-height:1.8; }
 .space-message-media { display:block; width:min(100%, 440px); max-height:360px; object-fit:cover; border-radius:12px; margin-top:8px; cursor:zoom-in; }
-.space-reaction-row { display:flex; align-items:center; flex-wrap:wrap; gap:5px; margin-top:7px; position:relative; min-height:22px; }
+
+.space-message-meta { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:7px; }
+.space-message-time-tools { display:flex; align-items:center; justify-content:flex-end; gap:6px; position:relative; min-width:0; }
+.space-message-time-tools .space-message-time { white-space:nowrap; }
+.space-reaction-row { display:flex; align-items:center; flex-wrap:wrap; gap:4px; margin-top:5px; position:relative; min-height:0; }
 .space-reaction-chip { border:1px solid #eadbd6; background:#fffdfb; color:var(--ink); border-radius:999px; padding:2px 7px; font:11px 'DM Sans',sans-serif; line-height:1.4; cursor:pointer; }
 .space-reaction-chip.mine { border-color:var(--rose); background:#f8e9e8; }
 .space-reaction-trigger { width:23px; height:23px; display:inline-flex; align-items:center; justify-content:center; border:1px solid #eadbd6; border-radius:50%; background:rgba(255,253,251,.9); color:var(--dark-rose); font-size:14px; cursor:pointer; padding:0; opacity:.72; }
 .space-reaction-trigger:hover, .space-reaction-trigger[aria-expanded="true"] { opacity:1; background:#f8e9e8; }
+.space-more-wrap { position:relative; display:inline-flex; }
+.space-more-trigger { width:24px; height:24px; display:inline-flex; align-items:center; justify-content:center; border:1px solid #eadbd6; border-radius:50%; background:rgba(255,253,251,.9); color:var(--dark-rose); font-size:19px; line-height:1; cursor:pointer; padding:0 0 4px; opacity:.78; }
+.space-more-trigger:hover, .space-more-trigger[aria-expanded="true"] { opacity:1; background:#f8e9e8; }
+.space-more-menu { display:none; position:absolute; z-index:30; top:calc(100% + 5px); right:0; min-width:116px; padding:5px; border:1px solid #eadbd6; border-radius:11px; background:#fffdfb; box-shadow:0 6px 20px rgba(80,55,45,.15); }
+.space-more-menu.visible { display:flex; flex-direction:column; }
+.space-more-menu button { border:0; background:transparent; color:var(--ink); text-align:left; padding:8px 10px; border-radius:7px; font:12px 'DM Sans',sans-serif; cursor:pointer; white-space:nowrap; }
+.space-more-menu button:hover { background:#f8eeea; }
+.space-reaction-menu { position:absolute; z-index:31; top:calc(100% + 5px); right:30px; }
 .space-reaction-menu { display:none; align-items:center; gap:3px; padding:4px; border:1px solid #eadbd6; border-radius:999px; background:#fffdfb; box-shadow:0 4px 16px rgba(80,55,45,.12); }
 .space-reaction-menu.visible { display:flex; }
 .space-react-button { border:0; background:transparent; border-radius:50%; width:29px; height:29px; padding:0; font-size:17px; cursor:pointer; }
@@ -1147,6 +1161,105 @@
   .space-message-body { font-size:13px; }
   .space-message-media { max-height:280px; }
   .space-wall-headerline { align-items:flex-start; }
+}
+
+    
+
+/* SPACIOUS CHAT REFINEMENT — wider Messenger-style layout */
+.space-container {
+    width: min(calc(100% - 32px), 1480px);
+    max-width: 1480px;
+    padding-left: 0;
+    padding-right: 0;
+}
+.space-panel {
+    padding: clamp(20px, 2.5vw, 34px);
+}
+.space-wall-headerline {
+    margin-bottom: 18px;
+    gap: 16px;
+}
+.space-messages {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 560px;
+    max-height: min(76vh, 900px);
+    padding: 26px clamp(16px, 3vw, 38px) 34px;
+    gap: 19px;
+    border-radius: 20px;
+}
+.space-message {
+    max-width: min(86%, 980px);
+    min-width: 160px;
+    padding: 17px 22px;
+    border-radius: 20px;
+}
+.space-message-body {
+    font-size: 15px;
+    line-height: 1.85;
+    overflow-wrap: anywhere;
+}
+.space-message-meta {
+    gap: 16px;
+    margin-bottom: 10px;
+}
+.space-message-time-tools {
+    gap: 8px;
+}
+.space-message-media {
+    width: min(100%, 520px);
+    max-height: 440px;
+    margin-top: 12px;
+}
+.space-reaction-row {
+    margin-top: 7px;
+}
+.space-composer {
+    margin-top: 18px;
+}
+.space-composer textarea {
+    min-height: 120px;
+    padding: 15px 17px;
+    font-size: 15px;
+    line-height: 1.7;
+}
+.space-attachment-tools {
+    margin-top: 12px;
+    margin-bottom: 14px;
+    gap: 12px;
+}
+@media (max-width: 700px) {
+    .space-container {
+        width: calc(100% - 16px);
+    }
+    .space-panel {
+        padding: 14px 10px;
+    }
+    .space-messages {
+        min-height: 480px;
+        max-height: 72vh;
+        padding: 18px 10px 24px;
+        gap: 15px;
+        border-radius: 15px;
+    }
+    .space-message {
+        max-width: 92%;
+        min-width: 0;
+        padding: 13px 15px;
+    }
+    .space-message-body {
+        font-size: 14px;
+    }
+    .space-message-meta {
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+    .space-message-time-tools {
+        gap: 5px;
+    }
+    .space-composer textarea {
+        min-height: 96px;
+    }
 }
 
     </style>
@@ -2372,6 +2485,8 @@
                 const author = document.createElement('span');
                 author.className = 'space-message-author';
                 author.textContent = message.author || 'Guest';
+                const timeTools = document.createElement('div');
+                timeTools.className = 'space-message-time-tools';
                 const time = document.createElement('time');
                 time.className = 'space-message-time';
                 const date = new Date(message.created_at);
@@ -2385,7 +2500,81 @@
                     edited.textContent = 'Edited';
                     time.appendChild(edited);
                 }
-                meta.append(author, time);
+
+                // Compact reaction control sits beside the message timestamp.
+                const reactionTrigger = document.createElement('button');
+                reactionTrigger.type = 'button';
+                reactionTrigger.className = 'space-reaction-trigger';
+                reactionTrigger.textContent = '+';
+                reactionTrigger.title = 'Add a reaction';
+                reactionTrigger.setAttribute('aria-label', 'Add a reaction');
+                reactionTrigger.setAttribute('aria-expanded', 'false');
+
+                const reactionMenu = document.createElement('div');
+                reactionMenu.className = 'space-reaction-menu';
+                ['❤️','🥹','😂','😍','👍'].forEach(emoji => {
+                    const react = document.createElement('button');
+                    react.type = 'button';
+                    react.className = 'space-react-button';
+                    react.textContent = emoji;
+                    react.setAttribute('aria-label', 'React with ' + emoji);
+                    react.addEventListener('click', () => {
+                        reactionMenu.classList.remove('visible');
+                        reactionTrigger.setAttribute('aria-expanded', 'false');
+                        toggleWallReaction(message.id, emoji);
+                    });
+                    reactionMenu.appendChild(react);
+                });
+                reactionTrigger.addEventListener('click', event => {
+                    event.stopPropagation();
+                    const isOpen = reactionMenu.classList.toggle('visible');
+                    moreMenu.classList.remove('visible');
+                    moreTrigger.setAttribute('aria-expanded', 'false');
+                    reactionTrigger.setAttribute('aria-expanded', String(isOpen));
+                });
+
+                // Message actions are grouped in a three-dot menu to keep the bubble tidy.
+                const moreWrap = document.createElement('div');
+                moreWrap.className = 'space-more-wrap';
+                const moreTrigger = document.createElement('button');
+                moreTrigger.type = 'button';
+                moreTrigger.className = 'space-more-trigger';
+                moreTrigger.textContent = '⋯';
+                moreTrigger.title = 'More message options';
+                moreTrigger.setAttribute('aria-label', 'More message options');
+                moreTrigger.setAttribute('aria-expanded', 'false');
+                const moreMenu = document.createElement('div');
+                moreMenu.className = 'space-more-menu';
+                const addAction = (label, className, handler) => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = className;
+                    button.textContent = label;
+                    button.addEventListener('click', () => {
+                        moreMenu.classList.remove('visible');
+                        moreTrigger.setAttribute('aria-expanded', 'false');
+                        handler();
+                    });
+                    moreMenu.appendChild(button);
+                    return button;
+                };
+                addAction('Reply', 'space-reply-button', () => setWallReply(message));
+                if (isOwnMessage && !message.has_attachment) {
+                    addAction('Edit', 'space-edit-button', () => beginEditWallMessage(message, card));
+                }
+                addAction('Delete', 'space-delete-button', () => deleteWallMessage(message.id));
+                moreTrigger.addEventListener('click', event => {
+                    event.stopPropagation();
+                    const isOpen = moreMenu.classList.toggle('visible');
+                    reactionMenu.classList.remove('visible');
+                    reactionTrigger.setAttribute('aria-expanded', 'false');
+                    moreTrigger.setAttribute('aria-expanded', String(isOpen));
+                });
+                moreWrap.append(moreTrigger, moreMenu);
+                timeTools.append(time, reactionTrigger, moreWrap);
+                // Keep the reaction picker positioned relative to the plus button.
+                timeTools.appendChild(reactionMenu);
+                meta.append(author, timeTools);
                 card.appendChild(meta);
 
                 if (message.body && message.body !== 'Photo') {
@@ -2426,62 +2615,8 @@
                     chip.addEventListener('click', () => toggleWallReaction(message.id, reaction.emoji));
                     reactions.appendChild(chip);
                 });
+                if (reactions.children.length) card.appendChild(reactions);
 
-                // Keep reaction choices tucked away until someone asks for them.
-                const reactionTrigger = document.createElement('button');
-                reactionTrigger.type = 'button';
-                reactionTrigger.className = 'space-reaction-trigger';
-                reactionTrigger.textContent = '+';
-                reactionTrigger.title = 'Add a reaction';
-                reactionTrigger.setAttribute('aria-label', 'Add a reaction');
-                reactionTrigger.setAttribute('aria-expanded', 'false');
-
-                const reactionMenu = document.createElement('div');
-                reactionMenu.className = 'space-reaction-menu';
-                ['❤️','🥹','😂','😍','👍'].forEach(emoji => {
-                    const react = document.createElement('button');
-                    react.type = 'button';
-                    react.className = 'space-react-button';
-                    react.textContent = emoji;
-                    react.setAttribute('aria-label', 'React with ' + emoji);
-                    react.addEventListener('click', () => {
-                        reactionMenu.classList.remove('visible');
-                        reactionTrigger.setAttribute('aria-expanded', 'false');
-                        toggleWallReaction(message.id, emoji);
-                    });
-                    reactionMenu.appendChild(react);
-                });
-                reactionTrigger.addEventListener('click', () => {
-                    const isOpen = reactionMenu.classList.toggle('visible');
-                    reactionTrigger.setAttribute('aria-expanded', String(isOpen));
-                });
-                reactions.append(reactionTrigger, reactionMenu);
-                card.appendChild(reactions);
-
-                const actions = document.createElement('div');
-                actions.className = 'space-message-actions';
-                const reply = document.createElement('button');
-                reply.type = 'button';
-                reply.className = 'space-reply-button';
-                reply.textContent = 'Reply';
-                reply.addEventListener('click', () => setWallReply(message));
-                actions.appendChild(reply);
-                if (isOwnMessage && !message.has_attachment) {
-                    const edit = document.createElement('button');
-                    edit.type = 'button';
-                    edit.className = 'space-edit-button';
-                    edit.textContent = 'Edit';
-                    edit.addEventListener('click', () => beginEditWallMessage(message, card));
-                    actions.appendChild(edit);
-                }
-                const remove = document.createElement('button');
-                remove.type = 'button';
-                remove.className = 'space-delete-button';
-                remove.textContent = 'Delete';
-                remove.setAttribute('aria-label', 'Delete this message for both users');
-                remove.addEventListener('click', () => deleteWallMessage(message.id));
-                actions.appendChild(remove);
-                card.appendChild(actions);
                 spaceMessages.appendChild(card);
             });
             if (forceBottom || wasNearBottom) spaceMessages.scrollTop = spaceMessages.scrollHeight;
