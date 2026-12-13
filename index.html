@@ -3557,6 +3557,10 @@
         });
         window.addEventListener('resize', positionSpaceEmojiPicker);
         window.addEventListener('scroll', positionSpaceEmojiPicker, true);
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', positionSpaceEmojiPicker);
+            window.visualViewport.addEventListener('scroll', positionSpaceEmojiPicker);
+        }
         spaceEmojiPicker.addEventListener('click', event => {
             const option = event.target.closest('[data-emoji]');
             if (!option) return;
