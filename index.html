@@ -3055,7 +3055,8 @@
             document.getElementById('changeNicknamePanel').classList.add('space-hidden');
             showSpacePanel('wall');
             spaceWallStatus.textContent = '';
-            loadWallMessages();
+            // A newly opened chat always starts at the latest messages, not the beginning.
+            loadWallMessages({ forceBottom: true });
             if (wallPollTimer) clearInterval(wallPollTimer);
             wallPollTimer = setInterval(loadWallMessages, 10000);
             if (wallPresenceTimer) clearInterval(wallPresenceTimer);
