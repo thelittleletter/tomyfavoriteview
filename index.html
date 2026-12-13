@@ -921,6 +921,59 @@
 .space-message.jump-highlight { outline:2px solid var(--rose); box-shadow:0 0 0 5px rgba(197,143,145,.13); }
         .space-empty { color: var(--muted); text-align: center; font-size: 12px; padding: 25px 10px; }
         .space-hidden { display: none !important; }
+
+        /* Night mode is limited to the private shared chat space. */
+        .space-top-action-buttons { display:flex; align-items:center; gap:10px; }
+        .space-theme-toggle { border:1px solid #e5d8ce; border-radius:999px; padding:7px 11px; text-decoration:none; }
+        .space-message-reply-action { display:inline-flex; align-items:center; gap:5px; margin-top:12px; padding:6px 11px; border:1px solid #eadbd6; border-radius:999px; background:rgba(255,253,251,.8); color:var(--dark-rose); font:11px 'DM Sans',sans-serif; cursor:pointer; }
+        .space-message-reply-action:hover { background:#f8e9e8; }
+        #spaceWallPanel.space-night-mode { background:#17191f; border-color:#343743; color:#e7e2e8; }
+        #spaceWallPanel.space-night-mode .space-top-actions,
+        #spaceWallPanel.space-night-mode .space-management { border-color:#343743; }
+        #spaceWallPanel.space-night-mode .space-management-note,
+        #spaceWallPanel.space-night-mode .space-help,
+        #spaceWallPanel.space-night-mode .space-message-time,
+        #spaceWallPanel.space-night-mode .space-management-note { color:#aaa5b2; }
+        #spaceWallPanel.space-night-mode h2,
+        #spaceWallPanel.space-night-mode h3,
+        #spaceWallPanel.space-night-mode .space-panel h3 { color:#f0d4d8; }
+        #spaceWallPanel.space-night-mode .space-messages { background:#20232b; border-color:#373b47; }
+        #spaceWallPanel.space-night-mode .space-message { box-shadow:0 3px 12px rgba(0,0,0,.18); }
+        #spaceWallPanel.space-night-mode .space-message.own { background:#39303d; border-color:#574451; }
+        #spaceWallPanel.space-night-mode .space-message.other { background:#292d36; border-color:#414550; }
+        #spaceWallPanel.space-night-mode .space-message.reply { background:#30303b; }
+        #spaceWallPanel.space-night-mode .space-message-body { color:#e3dfe6; }
+        #spaceWallPanel.space-night-mode .space-message-author,
+        #spaceWallPanel.space-night-mode .space-status,
+        #spaceWallPanel.space-night-mode .space-typing { color:#e4aeb8; }
+        #spaceWallPanel.space-night-mode .space-message-time { color:#aaa5b2; }
+        #spaceWallPanel.space-night-mode input,
+        #spaceWallPanel.space-night-mode textarea,
+        #spaceWallPanel.space-night-mode select { background:#242832; border-color:#454a57; color:#f0edf2; }
+        #spaceWallPanel.space-night-mode input::placeholder,
+        #spaceWallPanel.space-night-mode textarea::placeholder { color:#9995a2; }
+        #spaceWallPanel.space-night-mode .space-replying,
+        #spaceWallPanel.space-night-mode .space-attach-preview { background:#292d36; border-color:#45404d; color:#e4aeb8; }
+        #spaceWallPanel.space-night-mode .space-message-quote { background:#34303b; color:#eee8ef; }
+        #spaceWallPanel.space-night-mode .space-message-quote span,
+        #spaceWallPanel.space-night-mode .space-message-quote strong { color:#e4aeb8; }
+        #spaceWallPanel.space-night-mode .space-reaction-chip,
+        #spaceWallPanel.space-night-mode .space-reaction-menu,
+        #spaceWallPanel.space-night-mode .space-more-menu { background:#292d36; border-color:#4b4653; color:#f0edf2; }
+        #spaceWallPanel.space-night-mode .space-reaction-chip.mine,
+        #spaceWallPanel.space-night-mode .space-react-button:hover,
+        #spaceWallPanel.space-night-mode .space-more-menu button:hover { background:#493640; }
+        #spaceWallPanel.space-night-mode .space-reaction-trigger,
+        #spaceWallPanel.space-night-mode .space-more-trigger,
+        #spaceWallPanel.space-night-mode .space-message-reply-action,
+        #spaceWallPanel.space-night-mode .space-theme-toggle { background:#292d36; border-color:#4b4653; color:#f0c4cc; }
+        #spaceWallPanel.space-night-mode .space-attach-button { background:#292d36; border-color:#4b4653; color:#f0c4cc; }
+        #spaceWallPanel.space-night-mode .space-link-button { color:#efb9c3; }
+        #spaceWallPanel.space-night-mode .space-empty { color:#aaa5b2; }
+        @media (max-width:700px) {
+            .space-top-action-buttons { gap:5px; }
+            .space-theme-toggle { padding:6px 8px; font-size:11px; }
+        }
         .space-top-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 15px; }
         .space-top-actions span { color: var(--muted); font-size: 11px; }
 
@@ -1889,7 +1942,10 @@
             <div id="spaceWallPanel" class="space-panel space-hidden">
                 <div class="space-top-actions">
                     <span id="spaceSignedInAs">Signed in</span>
-                    <button class="space-link-button" type="button" id="spaceLogout">Log out</button>
+                    <div class="space-top-action-buttons">
+                        <button class="space-link-button space-theme-toggle" type="button" id="spaceThemeToggle" aria-pressed="false">☾ Night mode</button>
+                        <button class="space-link-button" type="button" id="spaceLogout">Log out</button>
+                    </div>
                 </div>
 
                 <div class="space-management">
@@ -2424,6 +2480,24 @@
         const spaceLoginPanel = document.getElementById('spaceLoginPanel');
         const spaceSetupPanel = document.getElementById('spaceSetupPanel');
         const spaceWallPanel = document.getElementById('spaceWallPanel');
+        const spaceThemeToggle = document.getElementById('spaceThemeToggle');
+        const savedWallTheme = (() => {
+            try { return localStorage.getItem('ourLittleSpaceTheme') === 'night'; }
+            catch (error) { return false; }
+        })();
+        const applyWallTheme = isNight => {
+            spaceWallPanel.classList.toggle('space-night-mode', isNight);
+            spaceThemeToggle.textContent = isNight ? '☀ Day mode' : '☾ Night mode';
+            spaceThemeToggle.setAttribute('aria-pressed', String(isNight));
+            document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isNight ? '#17191f' : '#faf7f2');
+        };
+        applyWallTheme(savedWallTheme);
+        spaceThemeToggle.addEventListener('click', () => {
+            const isNight = !spaceWallPanel.classList.contains('space-night-mode');
+            applyWallTheme(isNight);
+            try { localStorage.setItem('ourLittleSpaceTheme', isNight ? 'night' : 'day'); }
+            catch (error) { /* Theme still works for this visit if storage is unavailable. */ }
+        });
         const spaceLoginForm = document.getElementById('spaceLoginForm');
         const spaceSetupForm = document.getElementById('spaceSetupForm');
         const spaceMessageForm = document.getElementById('spaceMessageForm');
@@ -2649,7 +2723,7 @@
 
                 const reactionMenu = document.createElement('div');
                 reactionMenu.className = 'space-reaction-menu';
-                ['❤️','🥹','😂','😍','👍'].forEach(emoji => {
+                ['❤️','🥹','😂','😍','👍','😡'].forEach(emoji => {
                     const react = document.createElement('button');
                     react.type = 'button';
                     react.className = 'space-react-button';
@@ -2695,7 +2769,6 @@
                     moreMenu.appendChild(button);
                     return button;
                 };
-                addAction('Reply', 'space-reply-button', () => setWallReply(message));
                 if (isOwnMessage && !message.has_attachment && message.body !== 'Video') {
                     addAction('Edit', 'space-edit-button', () => beginEditWallMessage(message, card));
                 }
@@ -2779,6 +2852,14 @@
                     chip.addEventListener('click', () => toggleWallReaction(message.id, reaction.emoji));
                     reactions.appendChild(chip);
                 });
+                const replyAction = document.createElement('button');
+                replyAction.type = 'button';
+                replyAction.className = 'space-message-reply-action';
+                replyAction.textContent = '↩ Reply';
+                replyAction.setAttribute('aria-label', 'Reply to this message');
+                replyAction.addEventListener('click', () => setWallReply(message));
+                card.appendChild(replyAction);
+
                 if (reactions.children.length) card.appendChild(reactions);
 
                 spaceMessages.appendChild(card);
