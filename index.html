@@ -1188,18 +1188,20 @@
 .space-presence-dot.online { background:#55a878; box-shadow:0 0 0 3px rgba(85,168,120,.13); }
 .space-typing { min-height:18px; color:var(--dark-rose); font-size:11px; font-style:italic; margin:0 0 8px 4px; }
 .space-messages { max-height: min(68vh, 760px); min-height:420px; padding:18px 12px 24px; gap:14px; background:#fffdfb; border:1px solid #f0e7e0; border-radius:16px; }
+.space-messages-wrap { position:relative; width:100%; }
 .space-scroll-bottom {
-    position:fixed; right:24px; bottom:92px; z-index:80;
-    width:44px; height:44px; display:none; align-items:center; justify-content:center;
-    border:1px solid #eadbd3; border-radius:50%; background:rgba(255,253,249,.97);
+    position:absolute; right:18px; bottom:16px; z-index:5;
+    width:42px; height:42px; display:none; align-items:center; justify-content:center;
+    border:1px solid #eadbd3; border-radius:50%; background:rgba(255,253,249,.92);
     color:var(--dark-rose); font-size:22px; line-height:1;
-    box-shadow:0 5px 18px rgba(70,50,40,.14); cursor:pointer;
+    box-shadow:0 4px 14px rgba(70,50,40,.12); cursor:pointer;
+    opacity:.5;
     transition:transform .2s ease, background .2s ease, opacity .2s ease;
 }
 .space-scroll-bottom.visible { display:flex; }
-.space-scroll-bottom:hover { transform:translateY(-2px); background:#f8e9e8; }
-#spaceWallPanel.space-night-mode .space-scroll-bottom { background:#292d36; border-color:#454a57; color:#f0b9bd; }
-@media (max-width:600px) { .space-scroll-bottom { right:16px; bottom:82px; width:42px; height:42px; } }
+.space-scroll-bottom:hover { transform:translateY(-2px); background:#f8e9e8; opacity:.85; }
+#spaceWallPanel.space-night-mode .space-scroll-bottom { background:rgba(41,45,54,.92); border-color:#454a57; color:#f0b9bd; }
+@media (max-width:600px) { .space-scroll-bottom { right:14px; bottom:14px; width:40px; height:40px; } }
 .space-message { width:fit-content; max-width:min(78%, 780px); min-width:120px; padding:14px 17px; border-radius:18px; box-shadow:0 2px 8px rgba(80,55,45,.035); }
 .space-message.own { align-self:flex-end; background:#f5e8e6; border-color:#ead5d3; border-bottom-right-radius:6px; }
 .space-message.other { align-self:flex-start; background:#fffaf6; border-color:#eee4dc; border-bottom-left-radius:6px; }
@@ -2252,10 +2254,12 @@
                     <div class="space-presence" id="spaceLastSeen"></div>
                 </div>
                 <div class="space-typing" id="spaceTyping" aria-live="polite"></div>
-                <div class="space-messages" id="spaceMessages" aria-live="polite">
-                    <p class="space-empty">Your messages will appear here.</p>
+                <div class="space-messages-wrap">
+                    <div class="space-messages" id="spaceMessages" aria-live="polite">
+                        <p class="space-empty">Your messages will appear here.</p>
+                    </div>
+                    <button class="space-scroll-bottom" id="spaceScrollBottom" type="button" aria-label="Scroll to latest messages" title="Scroll to latest messages">↓</button>
                 </div>
-                <button class="space-scroll-bottom" id="spaceScrollBottom" type="button" aria-label="Scroll to latest messages" title="Scroll to latest messages">↓</button>
                 <form id="spaceMessageForm" class="space-composer">
                     <div class="space-replying" id="spaceReplying"></div>
                     <div class="space-field">
