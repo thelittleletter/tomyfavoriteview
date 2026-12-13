@@ -1512,16 +1512,24 @@
         body.site-locked #ourSpace #spaceGatePanel,
         body.site-locked #ourSpace #spaceSetupPanel { width: 100%; margin: 0; }
 
-        /* COVER PAGE: keep the shared-space shortcut in the upper corner. */
-        #cover { position: relative; }
+        /* Place Our Little Space directly beneath the main cover action. */
         #cover .cover-space-link {
-            position: absolute; top: 22px; right: 24px; margin: 0;
-            align-items: flex-end; z-index: 5;
+            position: static;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            margin: 18px auto 0;
+            z-index: 5;
         }
-        #cover .cover-space-link span { display: none; }
+        #cover .cover-space-link span {
+            display: block;
+            font-size: 11px;
+            color: var(--muted);
+        }
         #cover .cover-space-link .secondary-button {
-            padding: 10px 16px; border-radius: 999px;
-            background: rgba(255,253,249,.82); backdrop-filter: blur(8px);
+            padding: 10px 23px;
+            border-radius: 999px;
         }
 
         /* FULL-SCREEN CHAT: only message history scrolls. */
@@ -2229,9 +2237,6 @@
                 <p class="space-status" id="spaceWallStatus" role="status" aria-live="polite"></p>
             </div>
 
-            <div class="letter-footer">
-                <button class="secondary-button" type="button" onclick="showPage('letter')">Back to the letter</button>
-            </div>
         </div>
     </section>
 
