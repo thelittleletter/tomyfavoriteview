@@ -1464,10 +1464,11 @@
         #spaceWallPanel.space-night-mode .space-composer-menu-action { background:#292d36; border-color:#454b58; color:#f1edf0; }
         #spaceWallPanel.space-night-mode .space-composer-menu-actions { border-color:#454b58; }
         #spaceWallPanel.space-night-mode .space-emoji-toggle { background:#292d36; border-color:#4b4653; color:#f0c4cc; }
-        #spaceWallPanel.space-night-mode .space-emoji-picker { background:#22252d; border-color:#4b4653; }
-        #spaceWallPanel.space-night-mode .space-emoji-picker-title { color:#c8bbc2; }
-        #spaceWallPanel.space-night-mode .space-emoji-option:hover,
-        #spaceWallPanel.space-night-mode .space-emoji-option:focus-visible { background:#38323e; }
+        #spaceWallPanel.space-night-mode .space-emoji-picker,
+        .space-emoji-picker.space-emoji-picker-night { background:#22252d; border-color:#4b4653; }
+        #space-emoji-picker.space-emoji-picker-night .space-emoji-picker-title { color:#c8bbc2; }
+        .space-emoji-picker.space-emoji-picker-night .space-emoji-option:hover,
+        .space-emoji-picker.space-emoji-picker-night .space-emoji-option:focus-visible { background:#38323e; }
         @media (max-width: 600px) {
             .space-composer-toolbar { gap: 7px; }
             .space-composer-attach-inline { height: 40px; }
@@ -3479,29 +3480,44 @@
         // Emoji picker: keep the panel inside the visible screen on phones and desktops.
         const spaceEmojiToggle = document.getElementById('spaceEmojiToggle');
         const spaceEmojiPicker = document.getElementById('spaceEmojiPicker');
+        // Keep a placeholder in the composer, but render the picker directly under <body>.
+        // The animated page has a transform that can otherwise trap fixed-position popups.
+        const spaceEmojiPickerHome = document.createComment('emoji picker home');
+        spaceEmojiPicker.parentNode.insertBefore(spaceEmojiPickerHome, spaceEmojiPicker);
         const positionSpaceEmojiPicker = () => {
             if (spaceEmojiPicker.classList.contains('space-hidden')) return;
             const anchor = spaceEmojiToggle.getBoundingClientRect();
             const margin = 8;
-            const width = Math.min(330, window.innerWidth - margin * 2);
+            const width = Math.max(1, Math.min(330, window.innerWidth - margin * 2));
             spaceEmojiPicker.style.width = width + 'px';
+            spaceEmojiPicker.style.maxHeight = Math.max(120, window.innerHeight - margin * 2) + 'px';
             spaceEmojiPicker.style.left = Math.max(margin, Math.min(anchor.left, window.innerWidth - width - margin)) + 'px';
             spaceEmojiPicker.style.right = 'auto';
             spaceEmojiPicker.style.bottom = 'auto';
             const pickerHeight = spaceEmojiPicker.getBoundingClientRect().height;
-            const above = anchor.top - pickerHeight - 10;
-            const top = above >= margin
-                ? above
+            const spaceAbove = anchor.top - margin - 10;
+            const spaceBelow = window.innerHeight - anchor.bottom - margin - 10;
+            const placeAbove = spaceAbove >= Math.min(pickerHeight, 180) || spaceAbove >= spaceBelow;
+            const top = placeAbove
+                ? Math.max(margin, anchor.top - pickerHeight - 10)
                 : Math.min(anchor.bottom + 10, window.innerHeight - pickerHeight - margin);
-            spaceEmojiPicker.style.top = Math.max(margin, top) + 'px';
+            spaceEmojiPicker.style.top = Math.max(margin, Math.min(top, window.innerHeight - pickerHeight - margin)) + 'px';
         };
         const closeSpaceEmojiPicker = () => {
             spaceEmojiPicker.classList.add('space-hidden');
             spaceEmojiToggle.setAttribute('aria-expanded', 'false');
+            spaceEmojiPicker.classList.remove('space-emoji-picker-night');
+            if (spaceEmojiPickerHome.parentNode) spaceEmojiPickerHome.parentNode.insertBefore(spaceEmojiPicker, spaceEmojiPickerHome.nextSibling);
         };
         spaceEmojiToggle.addEventListener('click', () => {
             const willOpen = spaceEmojiPicker.classList.contains('space-hidden');
-            spaceEmojiPicker.classList.toggle('space-hidden', !willOpen);
+            if (willOpen) {
+                document.body.appendChild(spaceEmojiPicker);
+                spaceEmojiPicker.classList.toggle('space-emoji-picker-night', spaceWallPanel.classList.contains('space-night-mode'));
+                spaceEmojiPicker.classList.remove('space-hidden');
+            } else {
+                closeSpaceEmojiPicker();
+            }
             spaceEmojiToggle.setAttribute('aria-expanded', String(willOpen));
             if (willOpen) requestAnimationFrame(positionSpaceEmojiPicker);
         });
