@@ -3645,6 +3645,10 @@
             }
         });
 
+        const changePinPanel = document.getElementById('changePinPanel');
+        const changePinForm = document.getElementById('changePinForm');
+        const changePinStatus = document.getElementById('changePinStatus');
+
         function getWallMessagePreview(message) {
             if (!message) return 'Message unavailable';
             if (message.body === 'Video') return message.attachment_caption ? '🎬 ' + message.attachment_caption : '🎬 Video';
