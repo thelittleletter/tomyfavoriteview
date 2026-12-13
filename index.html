@@ -1620,8 +1620,13 @@
         body.site-space-open #ourSpace .space-top-actions { margin: 0 0 8px; min-height: 42px; }
         body.site-space-open #ourSpace .space-management { margin-bottom: 8px; }
         body.site-space-open #ourSpace .space-wall-headerline { margin: 4px 0 6px; }
+        body.site-space-open #ourSpace .space-messages-wrap {
+            position: relative; display: flex; flex: 1 1 0; flex-direction: column;
+            width: 100%; min-height: 0; max-height: none;
+        }
         body.site-space-open #ourSpace .space-messages {
-            flex: 1 1 0; min-height: 0 !important; max-height: none !important;
+            display: flex; flex: 1 1 0; width: 100%;
+            min-height: 0 !important; max-height: none !important;
             height: auto; overflow-y: auto; overscroll-behavior: contain;
             padding: 12px clamp(10px, 2vw, 28px);
         }
