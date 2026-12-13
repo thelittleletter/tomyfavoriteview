@@ -1405,7 +1405,14 @@
             min-width: 0;
             width: 100%;
         }
-        .space-emoji-wrap { position: relative; flex: 0 0 auto; display: flex; align-items: flex-end; gap: 7px; }
+        .space-composer-toolbar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 9px;
+        }
+        .space-emoji-wrap { position: relative; flex: 0 0 auto; display: flex; align-items: center; gap: 7px; }
         .space-emoji-toggle {
             width: 46px; height: 46px; border: 1px solid #e8dcd5; border-radius: 50%;
             background: #fffaf6; color: var(--ink); font: 22px/1 'DM Sans', sans-serif;
@@ -1430,7 +1437,7 @@
         }
         .space-composer-menu-action:hover { background: #f8eee9; }
         .space-composer-menu-action span { font-weight: 600; }
-        .space-composer-attach-inline { height: 42px; padding: 0 10px; white-space: nowrap; align-self: flex-end; }
+        .space-composer-attach-inline { height: 42px; padding: 0 10px; white-space: nowrap; }
         .space-composer-attach-inline:hover { transform: translateY(-1px); }
         #spaceWallPanel.space-night-mode .space-composer-attach-inline { background:#292d36; border-color:#454b58; color:#f1edf0; }
         .space-emoji-picker-title { margin: 0 0 9px; color: #806d68; font: 600 11px 'DM Sans', sans-serif; }
@@ -1447,7 +1454,10 @@
         #spaceWallPanel.space-night-mode .space-emoji-picker-title { color:#c8bbc2; }
         #spaceWallPanel.space-night-mode .space-emoji-option:hover,
         #spaceWallPanel.space-night-mode .space-emoji-option:focus-visible { background:#38323e; }
-        @media (max-width: 600px) { .space-emoji-wrap { display: none; } }
+        @media (max-width: 600px) {
+            .space-composer-toolbar { gap: 7px; }
+            .space-composer-attach-inline { height: 40px; }
+        }
         .space-input-row .space-send-icon {
             flex: 0 0 46px;
             width: 46px;
@@ -1947,7 +1957,22 @@
                 <p>Just a little place for messages, replies, and thoughts.</p>
             </div>
 
-            <div id="spaceLoginPanel" class="space-panel">
+            <div id="spaceGatePanel" class="space-panel space-hidden">
+                <h2>One more step &#9825;</h2>
+                <p class="space-help">This shared space has an extra privacy lock. Enter its access password to continue.</p>
+                <form id="spaceGateForm">
+                    <div class="space-field">
+                        <label for="spaceGatePassword">Extra access password</label>
+                        <input id="spaceGatePassword" type="password" autocomplete="off" required maxlength="128" placeholder="Enter the extra password">
+                    </div>
+                    <div class="space-actions">
+                        <button class="primary-button" id="spaceGateButton" type="submit">Unlock our space &#9825;</button>
+                    </div>
+                </form>
+                <p class="space-status" id="spaceGateStatus" role="status" aria-live="polite"></p>
+            </div>
+
+            <div id="spaceLoginPanel" class="space-panel space-hidden">
                 <h2>Welcome back &#9825;</h2>
                 <p class="space-help">Choose your name and enter your six-digit PIN.</p>
                 <form id="spaceLoginForm">
@@ -2034,8 +2059,29 @@
                     <div class="space-actions">
                         <button class="space-link-button" type="button" id="showChangeNickname">Manage nicknames</button>
                         <button class="space-link-button" type="button" id="showChangePin">Change my PIN</button>
+                        <button class="space-link-button" type="button" id="spaceGateSetupToggle">Add extra password</button>
                         <button class="space-danger-button" type="button" id="clearConversation">Clear conversation</button>
                     </div>
+                </div>
+
+                <div id="spaceGateSetupPanel" class="space-panel space-hidden" style="margin-bottom:14px;">
+                    <h3>Extra privacy lock &#9825;</h3>
+                    <p class="space-help">Create a separate password for this website. Use at least 12 characters. You will need it before the usual six-digit PIN next time.</p>
+                    <form id="spaceGateSetupForm">
+                        <div class="space-field">
+                            <label for="spaceGateNewPassword">New extra password</label>
+                            <input id="spaceGateNewPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required placeholder="At least 12 characters">
+                        </div>
+                        <div class="space-field">
+                            <label for="spaceGateConfirmPassword">Confirm extra password</label>
+                            <input id="spaceGateConfirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required placeholder="Enter it again">
+                        </div>
+                        <div class="space-actions">
+                            <button class="primary-button" id="spaceGateSetupButton" type="submit">Save extra password</button>
+                            <button class="secondary-button" id="cancelSpaceGateSetup" type="button">Cancel</button>
+                        </div>
+                    </form>
+                    <p class="space-status" id="spaceGateSetupStatus" role="status" aria-live="polite"></p>
                 </div>
 
                 <div id="changeNicknamePanel" class="space-panel space-hidden" style="margin-bottom:14px;">
@@ -2098,17 +2144,21 @@
                     <div class="space-field">
                         <label for="spaceMessageInput">Leave a message</label>
                         <div class="space-input-row">
+                            <textarea id="spaceMessageInput" maxlength="2000" placeholder="Write something here..."></textarea>
+                            <button class="primary-button space-send-icon" id="spaceSendButton" type="submit" aria-label="Send message" title="Send message">&#10148;</button>
+                        </div>
+                        <div class="space-composer-toolbar">
                             <div class="space-emoji-wrap" id="spaceEmojiWrap">
                                 <button class="space-emoji-toggle" id="spaceEmojiToggle" type="button" aria-label="Choose emoji" title="Choose emoji" aria-expanded="false">😊</button>
-                                <button class="space-composer-menu-action space-composer-attach-inline" type="button" id="spaceMenuAttachPhoto" aria-label="Add photo" title="Add photo">🖼️ <span>Photo</span></button>
-                                <button class="space-composer-menu-action space-composer-attach-inline" type="button" id="spaceMenuAttachVideo" aria-label="Add video" title="Add video">🎥 <span>Video</span></button>
+                                
+                                
                                 <div class="space-emoji-picker space-hidden" id="spaceEmojiPicker" role="dialog" aria-label="Emoji picker">
                                     <div class="space-emoji-picker-title">Choose an emoji</div>
                                     <div class="space-emoji-grid"><button type="button" class="space-emoji-option" data-emoji="😀" aria-label="Insert 😀">😀</button><button type="button" class="space-emoji-option" data-emoji="😃" aria-label="Insert 😃">😃</button><button type="button" class="space-emoji-option" data-emoji="😄" aria-label="Insert 😄">😄</button><button type="button" class="space-emoji-option" data-emoji="😁" aria-label="Insert 😁">😁</button><button type="button" class="space-emoji-option" data-emoji="😆" aria-label="Insert 😆">😆</button><button type="button" class="space-emoji-option" data-emoji="🥹" aria-label="Insert 🥹">🥹</button><button type="button" class="space-emoji-option" data-emoji="😂" aria-label="Insert 😂">😂</button><button type="button" class="space-emoji-option" data-emoji="🤣" aria-label="Insert 🤣">🤣</button><button type="button" class="space-emoji-option" data-emoji="😊" aria-label="Insert 😊">😊</button><button type="button" class="space-emoji-option" data-emoji="😍" aria-label="Insert 😍">😍</button><button type="button" class="space-emoji-option" data-emoji="🥰" aria-label="Insert 🥰">🥰</button><button type="button" class="space-emoji-option" data-emoji="😘" aria-label="Insert 😘">😘</button><button type="button" class="space-emoji-option" data-emoji="😗" aria-label="Insert 😗">😗</button><button type="button" class="space-emoji-option" data-emoji="😚" aria-label="Insert 😚">😚</button><button type="button" class="space-emoji-option" data-emoji="😋" aria-label="Insert 😋">😋</button><button type="button" class="space-emoji-option" data-emoji="😎" aria-label="Insert 😎">😎</button><button type="button" class="space-emoji-option" data-emoji="🤗" aria-label="Insert 🤗">🤗</button><button type="button" class="space-emoji-option" data-emoji="🤔" aria-label="Insert 🤔">🤔</button><button type="button" class="space-emoji-option" data-emoji="🥳" aria-label="Insert 🥳">🥳</button><button type="button" class="space-emoji-option" data-emoji="😴" aria-label="Insert 😴">😴</button><button type="button" class="space-emoji-option" data-emoji="😭" aria-label="Insert 😭">😭</button><button type="button" class="space-emoji-option" data-emoji="😢" aria-label="Insert 😢">😢</button><button type="button" class="space-emoji-option" data-emoji="😤" aria-label="Insert 😤">😤</button><button type="button" class="space-emoji-option" data-emoji="😡" aria-label="Insert 😡">😡</button><button type="button" class="space-emoji-option" data-emoji="🤯" aria-label="Insert 🤯">🤯</button><button type="button" class="space-emoji-option" data-emoji="😱" aria-label="Insert 😱">😱</button><button type="button" class="space-emoji-option" data-emoji="😳" aria-label="Insert 😳">😳</button><button type="button" class="space-emoji-option" data-emoji="🥺" aria-label="Insert 🥺">🥺</button><button type="button" class="space-emoji-option" data-emoji="🙄" aria-label="Insert 🙄">🙄</button><button type="button" class="space-emoji-option" data-emoji="😇" aria-label="Insert 😇">😇</button><button type="button" class="space-emoji-option" data-emoji="❤️" aria-label="Insert ❤️">❤️</button><button type="button" class="space-emoji-option" data-emoji="🩷" aria-label="Insert 🩷">🩷</button><button type="button" class="space-emoji-option" data-emoji="🧡" aria-label="Insert 🧡">🧡</button><button type="button" class="space-emoji-option" data-emoji="💛" aria-label="Insert 💛">💛</button><button type="button" class="space-emoji-option" data-emoji="💚" aria-label="Insert 💚">💚</button><button type="button" class="space-emoji-option" data-emoji="💙" aria-label="Insert 💙">💙</button><button type="button" class="space-emoji-option" data-emoji="💜" aria-label="Insert 💜">💜</button><button type="button" class="space-emoji-option" data-emoji="🖤" aria-label="Insert 🖤">🖤</button><button type="button" class="space-emoji-option" data-emoji="🤍" aria-label="Insert 🤍">🤍</button><button type="button" class="space-emoji-option" data-emoji="💔" aria-label="Insert 💔">💔</button><button type="button" class="space-emoji-option" data-emoji="💕" aria-label="Insert 💕">💕</button><button type="button" class="space-emoji-option" data-emoji="💞" aria-label="Insert 💞">💞</button><button type="button" class="space-emoji-option" data-emoji="💖" aria-label="Insert 💖">💖</button><button type="button" class="space-emoji-option" data-emoji="💗" aria-label="Insert 💗">💗</button><button type="button" class="space-emoji-option" data-emoji="💘" aria-label="Insert 💘">💘</button><button type="button" class="space-emoji-option" data-emoji="💝" aria-label="Insert 💝">💝</button><button type="button" class="space-emoji-option" data-emoji="💯" aria-label="Insert 💯">💯</button><button type="button" class="space-emoji-option" data-emoji="✨" aria-label="Insert ✨">✨</button><button type="button" class="space-emoji-option" data-emoji="⭐" aria-label="Insert ⭐">⭐</button><button type="button" class="space-emoji-option" data-emoji="🌙" aria-label="Insert 🌙">🌙</button><button type="button" class="space-emoji-option" data-emoji="☀️" aria-label="Insert ☀️">☀️</button><button type="button" class="space-emoji-option" data-emoji="🌈" aria-label="Insert 🌈">🌈</button><button type="button" class="space-emoji-option" data-emoji="🔥" aria-label="Insert 🔥">🔥</button><button type="button" class="space-emoji-option" data-emoji="🎉" aria-label="Insert 🎉">🎉</button><button type="button" class="space-emoji-option" data-emoji="🎂" aria-label="Insert 🎂">🎂</button><button type="button" class="space-emoji-option" data-emoji="🎁" aria-label="Insert 🎁">🎁</button><button type="button" class="space-emoji-option" data-emoji="👏" aria-label="Insert 👏">👏</button><button type="button" class="space-emoji-option" data-emoji="🙌" aria-label="Insert 🙌">🙌</button><button type="button" class="space-emoji-option" data-emoji="🙏" aria-label="Insert 🙏">🙏</button><button type="button" class="space-emoji-option" data-emoji="👍" aria-label="Insert 👍">👍</button><button type="button" class="space-emoji-option" data-emoji="👎" aria-label="Insert 👎">👎</button><button type="button" class="space-emoji-option" data-emoji="🤝" aria-label="Insert 🤝">🤝</button><button type="button" class="space-emoji-option" data-emoji="💪" aria-label="Insert 💪">💪</button><button type="button" class="space-emoji-option" data-emoji="🫶" aria-label="Insert 🫶">🫶</button><button type="button" class="space-emoji-option" data-emoji="👀" aria-label="Insert 👀">👀</button><button type="button" class="space-emoji-option" data-emoji="🐱" aria-label="Insert 🐱">🐱</button><button type="button" class="space-emoji-option" data-emoji="🐻" aria-label="Insert 🐻">🐻</button><button type="button" class="space-emoji-option" data-emoji="🌸" aria-label="Insert 🌸">🌸</button><button type="button" class="space-emoji-option" data-emoji="🌷" aria-label="Insert 🌷">🌷</button><button type="button" class="space-emoji-option" data-emoji="🌹" aria-label="Insert 🌹">🌹</button><button type="button" class="space-emoji-option" data-emoji="🍀" aria-label="Insert 🍀">🍀</button><button type="button" class="space-emoji-option" data-emoji="☕" aria-label="Insert ☕">☕</button><button type="button" class="space-emoji-option" data-emoji="🍓" aria-label="Insert 🍓">🍓</button><button type="button" class="space-emoji-option" data-emoji="🍕" aria-label="Insert 🍕">🍕</button></div>
                                 </div>
                             </div>
-                            <textarea id="spaceMessageInput" maxlength="2000" placeholder="Write something here..."></textarea>
-                            <button class="primary-button space-send-icon" id="spaceSendButton" type="submit" aria-label="Send message" title="Send message">&#10148;</button>
+                            <button class="space-composer-menu-action space-composer-attach-inline" type="button" id="spaceMenuAttachPhoto" aria-label="Add photo" title="Add photo">🖼️ <span>Photo</span></button>
+                            <button class="space-composer-menu-action space-composer-attach-inline" type="button" id="spaceMenuAttachVideo" aria-label="Add video" title="Add video">🎥 <span>Video</span></button>
                         </div>
                     </div>
                     <div class="space-hidden" aria-hidden="true">
@@ -2549,6 +2599,10 @@
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_8O6Z0XsjJ0Wof_tlFZEKcA_tOYzxfey';
 
         let wallToken = null;
+        let wallGateToken = null;
+        let workspaceGateEnabled = false;
+        let wallIdleLockTimer = null;
+        const WALL_IDLE_LOCK_MS = 5 * 60 * 1000;
         let wallUser = null;
         let wallCurrentUserId = null;
         let wallPollTimer = null;
@@ -2565,8 +2619,10 @@
         let wallReplyTo = null;
         let wallEditingMessageId = null;
 
+        const spaceGatePanel = document.getElementById('spaceGatePanel');
         const spaceLoginPanel = document.getElementById('spaceLoginPanel');
         const spaceSetupPanel = document.getElementById('spaceSetupPanel');
+        const spaceGateSetupPanel = document.getElementById('spaceGateSetupPanel');
         const spaceWallPanel = document.getElementById('spaceWallPanel');
         const spaceThemeToggle = document.getElementById('spaceThemeToggle');
         const savedWallTheme = (() => {
@@ -2586,13 +2642,19 @@
             try { localStorage.setItem('ourLittleSpaceTheme', isNight ? 'night' : 'day'); }
             catch (error) { /* Theme still works for this visit if storage is unavailable. */ }
         });
+        const spaceGateForm = document.getElementById('spaceGateForm');
+        const spaceGateSetupForm = document.getElementById('spaceGateSetupForm');
         const spaceLoginForm = document.getElementById('spaceLoginForm');
         const spaceSetupForm = document.getElementById('spaceSetupForm');
         const spaceMessageForm = document.getElementById('spaceMessageForm');
         const spaceMessages = document.getElementById('spaceMessages');
+        const spaceGateStatus = document.getElementById('spaceGateStatus');
+        const spaceGateSetupStatus = document.getElementById('spaceGateSetupStatus');
         const spaceLoginStatus = document.getElementById('spaceLoginStatus');
         const spaceSetupStatus = document.getElementById('spaceSetupStatus');
         const spaceWallStatus = document.getElementById('spaceWallStatus');
+        const spaceGateButton = document.getElementById('spaceGateButton');
+        const spaceGateSetupButton = document.getElementById('spaceGateSetupButton');
         const spaceLoginButton = document.getElementById('spaceLoginButton');
         const spaceSetupButton = document.getElementById('spaceSetupButton');
         const spaceSendButton = document.getElementById('spaceSendButton');
@@ -2618,10 +2680,104 @@
         }
 
         function showSpacePanel(panel) {
+            spaceGatePanel.classList.toggle('space-hidden', panel !== 'gate');
             spaceLoginPanel.classList.toggle('space-hidden', panel !== 'login');
             spaceSetupPanel.classList.toggle('space-hidden', panel !== 'setup');
             spaceWallPanel.classList.toggle('space-hidden', panel !== 'wall');
         }
+
+        async function initializeWorkspaceGate() {
+            try {
+                const result = await callWallRpc('get_workspace_gate_status', {});
+                workspaceGateEnabled = result.enabled === true;
+                document.getElementById('spaceGateSetupToggle').textContent =
+                    workspaceGateEnabled ? 'Change extra password' : 'Add extra password';
+                spaceGateButton.disabled = false;
+                showSpacePanel(workspaceGateEnabled ? 'gate' : 'login');
+                if (workspaceGateEnabled) {
+                    spaceGateStatus.textContent = 'Enter the extra password to continue.';
+                }
+            } catch (error) {
+                // Fail closed: do not show the regular PIN login if the gate status cannot be checked.
+                showSpacePanel('gate');
+                spaceGateButton.disabled = true;
+                spaceGateStatus.textContent = 'Unable to verify the security lock. Please refresh and try again.';
+            }
+        }
+
+        spaceGateForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            if (spaceGateButton.disabled) return;
+            spaceGateButton.disabled = true;
+            spaceGateButton.textContent = 'Unlocking...';
+            spaceGateStatus.textContent = '';
+            try {
+                const password = document.getElementById('spaceGatePassword').value;
+                const result = await callWallRpc('verify_workspace_gate', { p_password: password });
+                if (!result.ok || !result.gate_token) {
+                    throw new Error(result.error || 'The access password is incorrect.');
+                }
+                wallGateToken = result.gate_token;
+                spaceGateForm.reset();
+                spaceGateStatus.textContent = 'Unlocked. Please enter your usual account PIN.';
+                showSpacePanel('login');
+                document.getElementById('spaceUser').focus();
+            } catch (error) {
+                spaceGateStatus.textContent = error.message || 'Unable to unlock the website.';
+            } finally {
+                spaceGateButton.disabled = false;
+                spaceGateButton.textContent = 'Unlock our space ♡';
+            }
+        });
+
+        document.getElementById('spaceGateSetupToggle').addEventListener('click', () => {
+            spaceGateSetupStatus.textContent = '';
+            spaceGateSetupForm.reset();
+            spaceGateSetupPanel.classList.remove('space-hidden');
+            document.getElementById('spaceGateNewPassword').focus();
+        });
+
+        document.getElementById('cancelSpaceGateSetup').addEventListener('click', () => {
+            spaceGateSetupForm.reset();
+            spaceGateSetupStatus.textContent = '';
+            spaceGateSetupPanel.classList.add('space-hidden');
+        });
+
+        spaceGateSetupForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            if (!wallToken || spaceGateSetupButton.disabled) return;
+            const password = document.getElementById('spaceGateNewPassword').value;
+            const confirmation = document.getElementById('spaceGateConfirmPassword').value;
+            if (password.length < 12 || password.length > 128) {
+                spaceGateSetupStatus.textContent = 'Use a password between 12 and 128 characters.';
+                return;
+            }
+            if (password !== confirmation) {
+                spaceGateSetupStatus.textContent = 'The passwords do not match.';
+                return;
+            }
+            spaceGateSetupButton.disabled = true;
+            spaceGateSetupButton.textContent = 'Saving...';
+            spaceGateSetupStatus.textContent = '';
+            try {
+                const result = await callWallRpc('set_workspace_gate_password', {
+                    p_token: wallToken,
+                    p_new_password: password
+                });
+                if (!result.ok) throw new Error(result.error || 'Unable to save the extra password.');
+                workspaceGateEnabled = true;
+                wallGateToken = null;
+                spaceGateSetupForm.reset();
+                spaceGateSetupPanel.classList.add('space-hidden');
+                spaceGateStatus.textContent = 'Extra security is enabled. Unlock to continue.';
+                await logoutWall('Extra security is enabled. Please unlock to continue.');
+            } catch (error) {
+                spaceGateSetupStatus.textContent = error.message || 'Unable to save the extra password.';
+            } finally {
+                spaceGateSetupButton.disabled = false;
+                spaceGateSetupButton.textContent = 'Save extra password';
+            }
+        });
 
         document.getElementById('showAprilSetup').addEventListener('click', () => {
             spaceSetupStatus.textContent = '';
@@ -2644,11 +2800,13 @@
                 const pin = document.getElementById('spaceLoginPin').value;
                 const result = await callWallRpc('verify_wall_pin', {
                     p_user: user,
-                    p_pin: pin
+                    p_pin: pin,
+                    p_gate_token: wallGateToken
                 });
                 if (!result.ok || !result.token) {
                     throw new Error(result.error || 'That name and PIN combination is not valid.');
                 }
+                wallGateToken = null;
                 enterWall(result.token, result.name || (user === 'april' ? 'April' : 'Mark'));
                 spaceLoginForm.reset();
             } catch (error) {
@@ -2684,10 +2842,12 @@
                 if (!setup.ok) throw new Error(setup.error || 'The invitation code is invalid, expired, or already used.');
                 const login = await callWallRpc('verify_wall_pin', {
                     p_user: 'april',
-                    p_pin: pin
+                    p_pin: pin,
+                    p_gate_token: wallGateToken
                 });
                 if (!login.ok || !login.token) throw new Error('Your PIN was created, but sign-in did not complete. Please return and log in.');
                 spaceSetupForm.reset();
+                wallGateToken = null;
                 enterWall(login.token, login.name || 'April');
             } catch (error) {
                 spaceSetupStatus.textContent = error.message || 'Unable to create the PIN. Please try again.';
@@ -2874,8 +3034,21 @@
             document.getElementById('spaceCallCamera').textContent = track.enabled ? '📷 Camera off' : '📷 Camera on';
         });
 
+        function resetWallIdleTimer() {
+            if (!wallToken) return;
+            if (wallIdleLockTimer) clearTimeout(wallIdleLockTimer);
+            wallIdleLockTimer = setTimeout(() => {
+                if (wallToken) logoutWall('Locked after five minutes of inactivity. Unlock to continue.');
+            }, WALL_IDLE_LOCK_MS);
+        }
+
+        ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach(eventName => {
+            document.addEventListener(eventName, resetWallIdleTimer, { passive: true });
+        });
+
         function enterWall(token, name) {
             wallToken = token;
+            resetWallIdleTimer();
             wallUser = name;
             wallCurrentUserId = null;
             wallEditingMessageId = null;
@@ -3758,7 +3931,9 @@
             }
         });
 
-        async function logoutWall() {
+        async function logoutWall(lockReason) {
+            if (wallIdleLockTimer) clearTimeout(wallIdleLockTimer);
+            wallIdleLockTimer = null;
             if (wallCallId) { try { await callRpc('end_video_call', { p_call_id: wallCallId }); } catch (error) { /* clean up local media anyway */ } }
             stopCallMedia();
             if (wallCallPollTimer) clearInterval(wallCallPollTimer);
@@ -3781,6 +3956,7 @@
             clearWallAttachment();
             clearWallVideo();
             wallToken = null;
+            wallGateToken = null;
             wallUser = null;
             wallCurrentUserId = null;
             wallEditingMessageId = null;
@@ -3790,8 +3966,14 @@
             changePinForm.reset();
             changePinStatus.textContent = '';
             changePinPanel.classList.add('space-hidden');
-            spaceLoginStatus.textContent = 'You have been signed out.';
-            showSpacePanel('login');
+            spaceGateSetupPanel.classList.add('space-hidden');
+            if (workspaceGateEnabled) {
+                spaceGateStatus.textContent = lockReason || 'You have been signed out. Unlock to continue.';
+                showSpacePanel('gate');
+            } else {
+                spaceLoginStatus.textContent = lockReason || 'You have been signed out.';
+                showSpacePanel('login');
+            }
             if (tokenToRevoke) {
                 try {
                     await callWallRpc('logout_wall', { p_token: tokenToRevoke });
@@ -3801,7 +3983,8 @@
             }
         }
 
-        document.getElementById('spaceLogout').addEventListener('click', logoutWall);
+        document.getElementById('spaceLogout').addEventListener('click', () => logoutWall());
+        initializeWorkspaceGate();
     </script>
 
 </body>
