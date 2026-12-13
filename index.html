@@ -2931,6 +2931,20 @@
         const spaceMessageInput = document.getElementById('spaceMessageInput');
         spaceMessageInput.addEventListener('input', scheduleWallTyping);
 
+        // On desktop, Enter sends the message; Shift+Enter keeps a line break.
+        // Ignore IME composition so Enter can still confirm composed text.
+        spaceMessageInput.addEventListener('keydown', event => {
+            if (
+                event.key === 'Enter' &&
+                !event.shiftKey &&
+                !event.isComposing &&
+                window.matchMedia('(hover: hover) and (pointer: fine)').matches
+            ) {
+                event.preventDefault();
+                spaceMessageForm.requestSubmit();
+            }
+        });
+
         const spaceImageInput = document.getElementById('spaceImageInput');
         const spaceAttachmentPreview = document.getElementById('spaceAttachmentPreview');
         const spaceImageCaption = document.getElementById('spaceImageCaption');
