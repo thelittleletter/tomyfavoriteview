@@ -3500,22 +3500,42 @@
         spaceEmojiPicker.parentNode.insertBefore(spaceEmojiPickerHome, spaceEmojiPicker);
         const positionSpaceEmojiPicker = () => {
             if (spaceEmojiPicker.classList.contains('space-hidden')) return;
-            const anchor = spaceEmojiToggle.getBoundingClientRect();
+
+            // Use the visual viewport: on mobile this excludes the keyboard and
+            // accounts for browser zoom / viewport panning.
+            const viewport = window.visualViewport;
+            const viewLeft = viewport ? viewport.offsetLeft : 0;
+            const viewTop = viewport ? viewport.offsetTop : 0;
+            const viewWidth = viewport ? viewport.width : document.documentElement.clientWidth;
+            const viewHeight = viewport ? viewport.height : document.documentElement.clientHeight;
             const margin = 8;
-            const width = Math.max(1, Math.min(330, window.innerWidth - margin * 2));
+            const gap = 10;
+            const anchor = spaceEmojiToggle.getBoundingClientRect();
+
+            const width = Math.max(1, Math.min(330, viewWidth - margin * 2));
             spaceEmojiPicker.style.width = width + 'px';
-            spaceEmojiPicker.style.maxHeight = Math.max(120, window.innerHeight - margin * 2) + 'px';
-            spaceEmojiPicker.style.left = Math.max(margin, Math.min(anchor.left, window.innerWidth - width - margin)) + 'px';
+            spaceEmojiPicker.style.maxWidth = 'calc(100vw - 16px)';
+            spaceEmojiPicker.style.maxHeight = Math.max(100, viewHeight - margin * 2) + 'px';
+            spaceEmojiPicker.style.left = Math.max(
+                viewLeft + margin,
+                Math.min(anchor.left, viewLeft + viewWidth - width - margin)
+            ) + 'px';
             spaceEmojiPicker.style.right = 'auto';
             spaceEmojiPicker.style.bottom = 'auto';
-            const pickerHeight = spaceEmojiPicker.getBoundingClientRect().height;
-            const spaceAbove = anchor.top - margin - 10;
-            const spaceBelow = window.innerHeight - anchor.bottom - margin - 10;
+
+            // Measure after applying the available height, then clamp both axes.
+            const pickerHeight = Math.min(spaceEmojiPicker.getBoundingClientRect().height, viewHeight - margin * 2);
+            const anchorTop = Math.max(viewTop, Math.min(anchor.top, viewTop + viewHeight));
+            const anchorBottom = Math.max(viewTop, Math.min(anchor.bottom, viewTop + viewHeight));
+            const spaceAbove = anchorTop - viewTop - margin - gap;
+            const spaceBelow = viewTop + viewHeight - anchorBottom - margin - gap;
             const placeAbove = spaceAbove >= Math.min(pickerHeight, 180) || spaceAbove >= spaceBelow;
-            const top = placeAbove
-                ? Math.max(margin, anchor.top - pickerHeight - 10)
-                : Math.min(anchor.bottom + 10, window.innerHeight - pickerHeight - margin);
-            spaceEmojiPicker.style.top = Math.max(margin, Math.min(top, window.innerHeight - pickerHeight - margin)) + 'px';
+
+            let top = placeAbove
+                ? anchorTop - pickerHeight - gap
+                : anchorBottom + gap;
+            top = Math.max(viewTop + margin, Math.min(top, viewTop + viewHeight - pickerHeight - margin));
+            spaceEmojiPicker.style.top = top + 'px';
         };
         const closeSpaceEmojiPicker = () => {
             spaceEmojiPicker.classList.add('space-hidden');
