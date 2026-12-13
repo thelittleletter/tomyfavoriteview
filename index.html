@@ -2798,6 +2798,7 @@
                         await wallPeerConnection.setLocalDescription(offer);
                         await sendCallSignal('offer', wallPeerConnection.localDescription.toJSON());
                         callStatusText.textContent = 'Calling...'; startCallSignalPolling();
+                        clearInterval(wallCallPollTimer); wallCallPollTimer = null;
                     } else if (['declined','missed','ended'].includes(result.status)) {
                         callStatusText.textContent = result.status === 'missed' ? 'No answer.' : result.status === 'declined' ? 'Call declined.' : 'Call ended.';
                         setTimeout(() => { if (wallCallId) stopCallMedia(); }, 1800);
