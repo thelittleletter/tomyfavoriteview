@@ -2530,6 +2530,10 @@
                 resetEnvelope();
             }
 
+            // Lock the document scroll only while the full-screen chat is open.
+            // The letter and other pages must remain normally scrollable.
+            document.body.classList.toggle('site-space-open', pageId === 'ourSpace' && !!wallToken);
+
             originalShowPage(pageId);
         };
 
