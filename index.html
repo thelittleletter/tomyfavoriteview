@@ -2024,7 +2024,7 @@
                     <span class="space-management-note">Manage your shared space</span>
                     <div class="space-actions">
                         <button class="space-link-button" type="button" id="showChangeNickname">Manage nicknames</button>
-                        <button class="space-link-button" type="button" id="showChangePin">Change my PIN</button>
+                        
                         
                         <button class="space-danger-button" type="button" id="clearConversation">Clear conversation</button>
                     </div>
@@ -2672,7 +2672,7 @@
             event.preventDefault();
             if (spaceGateButton.disabled) return;
             const pin = document.getElementById('spaceGatePassword').value;
-            if (!/^\\d{6}$/.test(pin)) { spaceGateStatus.textContent = 'Please enter exactly six digits.'; return; }
+            if (!/^\d{6}$/.test(pin)) { spaceGateStatus.textContent = 'Please enter exactly six digits.'; return; }
             spaceGateButton.disabled = true;
             spaceGateButton.textContent = 'Checking...';
             spaceGateStatus.textContent = '';
@@ -2701,7 +2701,7 @@
             if (!wallPinSetupToken || spaceSetupButton.disabled) return;
             const pin = document.getElementById('spaceNewPin').value;
             const confirmation = document.getElementById('spaceConfirmPin').value;
-            if (!/^\\d{6}$/.test(pin)) { spaceSetupStatus.textContent = 'Please choose exactly six digits.'; return; }
+            if (!/^\d{6}$/.test(pin)) { spaceSetupStatus.textContent = 'Please choose exactly six digits.'; return; }
             if (pin !== confirmation) { spaceSetupStatus.textContent = 'The PINs do not match. Please try again.'; return; }
             spaceSetupButton.disabled = true;
             spaceSetupButton.textContent = 'Saving...';
@@ -3642,69 +3642,6 @@
             } finally {
                 changeNicknameButton.disabled = false;
                 changeNicknameButton.textContent = 'Save nickname';
-            }
-        });
-
-        const changePinPanel = document.getElementById('changePinPanel');
-        const changePinForm = document.getElementById('changePinForm');
-        const changePinButton = document.getElementById('changePinButton');
-        const changePinStatus = document.getElementById('changePinStatus');
-
-        document.getElementById('showChangePin').addEventListener('click', () => {
-            changePinStatus.textContent = '';
-            changePinForm.reset();
-            changePinPanel.classList.remove('space-hidden');
-            document.getElementById('currentWallPin').focus();
-        });
-
-        document.getElementById('cancelChangePin').addEventListener('click', () => {
-            changePinForm.reset();
-            changePinStatus.textContent = '';
-            changePinPanel.classList.add('space-hidden');
-        });
-
-        changePinForm.addEventListener('submit', async event => {
-            event.preventDefault();
-            if (!wallToken || changePinButton.disabled) return;
-
-            const currentPin = document.getElementById('currentWallPin').value;
-            const newPin = document.getElementById('newWallPin').value;
-            const confirmPin = document.getElementById('confirmWallPin').value;
-
-            if (!/^\d{6}$/.test(currentPin) || !/^\d{6}$/.test(newPin)) {
-                changePinStatus.textContent = 'Each PIN must contain exactly six digits.';
-                return;
-            }
-            if (newPin !== confirmPin) {
-                changePinStatus.textContent = 'The new PINs do not match.';
-                return;
-            }
-            if (newPin === currentPin) {
-                changePinStatus.textContent = 'Please choose a PIN different from your current one.';
-                return;
-            }
-
-            changePinButton.disabled = true;
-            changePinButton.textContent = 'Updating...';
-            changePinStatus.textContent = '';
-            try {
-                const result = await callWallRpc('change_wall_pin', {
-                    p_token: wallToken,
-                    p_current_pin: currentPin,
-                    p_new_pin: newPin
-                });
-                if (!result.success) {
-                    throw new Error(result.error || 'Unable to change your PIN.');
-                }
-
-                changePinForm.reset();
-                changePinPanel.classList.add('space-hidden');
-                spaceWallStatus.textContent = 'Your PIN has been changed successfully. ♡';
-            } catch (error) {
-                changePinStatus.textContent = error.message || 'Unable to change your PIN.';
-            } finally {
-                changePinButton.disabled = false;
-                changePinButton.textContent = 'Save new PIN';
             }
         });
 
