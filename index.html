@@ -1127,6 +1127,9 @@
 .space-message.reply { margin-left:0; }
 .space-message-body { font-size:14px; line-height:1.8; }
 .space-message-media { display:block; width:min(100%, 440px); max-height:360px; object-fit:cover; border-radius:12px; margin-top:8px; cursor:zoom-in; }
+.space-message-video { display:block; width:min(100%, 480px); max-height:380px; border-radius:12px; margin-top:8px; background:#171313; }
+.space-video-loading { color:var(--dark-rose); font-size:12px; margin:8px 0 0; }
+.space-attach-preview video { width:140px; max-height:96px; object-fit:cover; border-radius:9px; background:#171313; }
 
 .space-message-meta { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:7px; }
 .space-message-time-tools { display:flex; align-items:center; justify-content:flex-end; gap:6px; position:relative; min-width:0; }
@@ -1964,13 +1967,20 @@
                     </div>
                     <div class="space-attachment-tools">
                         <input id="spaceImageInput" type="file" accept="image/*" class="space-hidden">
+                        <input id="spaceVideoInput" type="file" accept="video/mp4,video/quicktime,video/webm" class="space-hidden">
                         <button class="space-attach-button" id="spaceAttachButton" type="button">🖼️ Attach photo</button>
-                        <span class="space-help">Photos are resized before sending (up to 600 KB).</span>
+                        <button class="space-attach-button" id="spaceVideoAttachButton" type="button">🎬 Attach video</button>
+                        <span class="space-help">Photos are resized before sending (up to 600 KB). Videos up to 50 MB (MP4, MOV, WebM).</span>
                     </div>
                     <div id="spaceAttachmentPreview" class="space-attach-preview space-hidden">
                         <img id="spaceAttachmentPreviewImage" alt="Photo preview">
                         <input id="spaceImageCaption" type="text" maxlength="180" placeholder="Add a caption (optional)">
                         <button class="space-link-button" id="removeSpaceAttachment" type="button">Remove</button>
+                    </div>
+                    <div id="spaceVideoPreview" class="space-attach-preview space-hidden">
+                        <video id="spaceVideoPreviewPlayer" controls playsinline muted></video>
+                        <input id="spaceVideoCaption" type="text" maxlength="180" placeholder="Add a video caption (optional)">
+                        <button class="space-link-button" id="removeSpaceVideo" type="button">Remove</button>
                     </div>
                     <div class="space-actions">
                         <button class="secondary-button space-hidden" type="button" id="cancelSpaceReply">Cancel reply</button>
@@ -2403,7 +2413,10 @@
         let wallTypingTimer = null;
         let wallIsTyping = false;
         let wallSelectedImageData = null;
+        let wallSelectedVideoFile = null;
+        let wallSelectedVideoUrl = null;
         let wallImageCache = new Map();
+        let wallVideoCache = new Map();
         let wallPresencePollBusy = false;
         let wallReplyTo = null;
         let wallEditingMessageId = null;
@@ -2527,6 +2540,7 @@
             wallUser = name;
             wallCurrentUserId = null;
             wallEditingMessageId = null;
+            wallVideoCache.clear();
             document.getElementById('spaceSignedInAs').textContent = 'Signed in as ' + name;
             document.getElementById('changeNicknamePanel').classList.add('space-hidden');
             showSpacePanel('wall');
@@ -2561,6 +2575,10 @@
         }
 
         function renderWallMessages(messages, forceBottom = false) {
+            const currentVideo = spaceMessages.querySelector('video[data-message-id]');
+            const preservedVideo = currentVideo ? { id: currentVideo.dataset.messageId, time: currentVideo.currentTime } : null;
+            // Do not replace a video element while it is actively playing; this keeps playback uninterrupted during 10-second chat polling.
+            if (currentVideo && !currentVideo.paused && !forceBottom) return;
             const previousScrollTop = spaceMessages.scrollTop;
             const wasNearBottom = spaceMessages.scrollHeight - spaceMessages.scrollTop - spaceMessages.clientHeight < 70;
             spaceMessages.replaceChildren();
@@ -2589,9 +2607,7 @@
                     const quoteAuthor = document.createElement('strong');
                     quoteAuthor.textContent = parent ? ('Replying to ' + (parent.author || 'Guest')) : 'Original message';
                     const quoteText = document.createElement('span');
-                    quoteText.textContent = parent
-                        ? (parent.body && parent.body !== 'Photo' ? parent.body : (parent.attachment_caption || (parent.has_attachment ? '📷 Photo' : 'Message unavailable')))
-                        : 'This message may have been deleted.';
+                    quoteText.textContent = parent ? getWallMessagePreview(parent) : 'This message may have been deleted.';
                     quote.append(quoteAuthor, quoteText);
                     if (parent) {
                         quote.addEventListener('click', () => jumpToWallMessage(parent.id));
@@ -2680,7 +2696,7 @@
                     return button;
                 };
                 addAction('Reply', 'space-reply-button', () => setWallReply(message));
-                if (isOwnMessage && !message.has_attachment) {
+                if (isOwnMessage && !message.has_attachment && message.body !== 'Video') {
                     addAction('Edit', 'space-edit-button', () => beginEditWallMessage(message, card));
                 }
                 addAction('Delete', 'space-delete-button', () => deleteWallMessage(message.id));
@@ -2698,13 +2714,40 @@
                 meta.append(author, timeTools);
                 card.appendChild(meta);
 
-                if (message.body && message.body !== 'Photo') {
+                if (message.body && message.body !== 'Photo' && message.body !== 'Video') {
                     const body = document.createElement('p');
                     body.className = 'space-message-body';
                     body.textContent = message.body;
                     card.appendChild(body);
                 }
-                if (message.has_attachment) {
+                if (message.body === 'Video') {
+                    const video = document.createElement('video');
+                    video.className = 'space-message-video';
+                    video.controls = true;
+                    video.playsInline = true;
+                    video.preload = 'metadata';
+                    video.dataset.messageId = String(message.id);
+                    const videoStatus = document.createElement('p');
+                    videoStatus.className = 'space-video-loading';
+                    videoStatus.textContent = 'Loading video…';
+                    card.append(video, videoStatus);
+                    loadWallVideo(message.id).then(url => {
+                        if (!video.isConnected) return;
+                        if (url) {
+                            video.src = url;
+                            video.load();
+                            videoStatus.remove();
+                        } else {
+                            videoStatus.textContent = 'Unable to load this video. Please refresh the chat.';
+                        }
+                    });
+                    if (message.attachment_caption) {
+                        const caption = document.createElement('p');
+                        caption.className = 'space-message-body';
+                        caption.textContent = message.attachment_caption;
+                        card.appendChild(caption);
+                    }
+                } else if (message.has_attachment) {
                     const photo = document.createElement('img');
                     photo.className = 'space-message-media';
                     photo.alt = message.attachment_caption || 'Shared photo';
@@ -2740,6 +2783,14 @@
 
                 spaceMessages.appendChild(card);
             });
+            if (preservedVideo && preservedVideo.time > 0) {
+                const restoredVideo = spaceMessages.querySelector('video[data-message-id="' + preservedVideo.id + '"]');
+                if (restoredVideo) {
+                    const restorePosition = () => { try { restoredVideo.currentTime = preservedVideo.time; } catch (error) { /* metadata may not be ready */ } };
+                    if (restoredVideo.readyState >= 1) restorePosition();
+                    else restoredVideo.addEventListener('loadedmetadata', restorePosition, { once: true });
+                }
+            }
             if (forceBottom || wasNearBottom) spaceMessages.scrollTop = spaceMessages.scrollHeight;
             else spaceMessages.scrollTop = previousScrollTop;
         }
@@ -2754,6 +2805,50 @@
                 wallImageCache.set(key, result.image_data);
                 return result.image_data;
             } catch (error) { return null; }
+        }
+
+        async function loadWallVideo(messageId) {
+            const key = String(messageId);
+            const cached = wallVideoCache.get(key);
+            if (cached && cached.expiresAt > Date.now() + 15000) return cached.url;
+            if (!wallToken) return null;
+            try {
+                const response = await fetch(SUPABASE_URL + '/functions/v1/get-chat-video', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'apikey': SUPABASE_PUBLISHABLE_KEY,
+                        'Authorization': 'Bearer ' + SUPABASE_PUBLISHABLE_KEY
+                    },
+                    body: JSON.stringify({ token: wallToken, message_id: Number(messageId) })
+                });
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok || !result.ok || !result.video_url) throw new Error(result.error || 'Unable to retrieve video.');
+                const lifetime = Math.max(30, Number(result.expires_in || 300) - 20) * 1000;
+                wallVideoCache.set(key, { url: result.video_url, expiresAt: Date.now() + lifetime });
+                return result.video_url;
+            } catch (error) {
+                return null;
+            }
+        }
+
+        async function uploadWallVideo(file, caption, parentId) {
+            const formData = new FormData();
+            formData.append('token', wallToken);
+            formData.append('video', file, file.name);
+            formData.append('caption', caption || '');
+            if (parentId !== null && parentId !== undefined) formData.append('parent_id', String(parentId));
+            const response = await fetch(SUPABASE_URL + '/functions/v1/upload-chat-video', {
+                method: 'POST',
+                headers: {
+                    'apikey': SUPABASE_PUBLISHABLE_KEY,
+                    'Authorization': 'Bearer ' + SUPABASE_PUBLISHABLE_KEY
+                },
+                body: formData
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result.ok) throw new Error(result.error || 'Unable to upload your video.');
+            return result;
         }
 
         async function toggleWallReaction(messageId, emoji) {
@@ -2839,8 +2934,25 @@
         const spaceImageInput = document.getElementById('spaceImageInput');
         const spaceAttachmentPreview = document.getElementById('spaceAttachmentPreview');
         const spaceImageCaption = document.getElementById('spaceImageCaption');
+        const spaceVideoInput = document.getElementById('spaceVideoInput');
+        const spaceVideoPreview = document.getElementById('spaceVideoPreview');
+        const spaceVideoPreviewPlayer = document.getElementById('spaceVideoPreviewPlayer');
+        const spaceVideoCaption = document.getElementById('spaceVideoCaption');
         document.getElementById('spaceAttachButton').addEventListener('click', () => spaceImageInput.click());
         document.getElementById('removeSpaceAttachment').addEventListener('click', clearWallAttachment);
+        document.getElementById('spaceVideoAttachButton').addEventListener('click', () => spaceVideoInput.click());
+        document.getElementById('removeSpaceVideo').addEventListener('click', clearWallVideo);
+        function clearWallVideo() {
+            wallSelectedVideoFile = null;
+            spaceVideoInput.value = '';
+            spaceVideoCaption.value = '';
+            if (wallSelectedVideoUrl) URL.revokeObjectURL(wallSelectedVideoUrl);
+            wallSelectedVideoUrl = null;
+            spaceVideoPreviewPlayer.pause();
+            spaceVideoPreviewPlayer.removeAttribute('src');
+            spaceVideoPreviewPlayer.load();
+            spaceVideoPreview.classList.add('space-hidden');
+        }
         function clearWallAttachment() {
             wallSelectedImageData = null;
             spaceImageInput.value = '';
@@ -2861,6 +2973,7 @@
                 clearWallAttachment();
                 return;
             }
+            clearWallVideo();
             try {
                 const image = await new Promise((resolve, reject) => {
                     const img = new Image();
@@ -2891,6 +3004,28 @@
                 spaceWallStatus.textContent = error.message || 'Unable to prepare this photo.';
                 clearWallAttachment();
             }
+        });
+
+        spaceVideoInput.addEventListener('change', () => {
+            const file = spaceVideoInput.files && spaceVideoInput.files[0];
+            if (!file) return;
+            const allowedTypes = ['video/mp4', 'video/quicktime', 'video/webm'];
+            if (!allowedTypes.includes(file.type)) {
+                spaceWallStatus.textContent = 'Please choose an MP4, MOV, or WebM video.';
+                clearWallVideo();
+                return;
+            }
+            if (file.size <= 0 || file.size > 50 * 1024 * 1024) {
+                spaceWallStatus.textContent = 'Please choose a video smaller than or equal to 50 MB.';
+                clearWallVideo();
+                return;
+            }
+            clearWallAttachment();
+            wallSelectedVideoFile = file;
+            wallSelectedVideoUrl = URL.createObjectURL(file);
+            spaceVideoPreviewPlayer.src = wallSelectedVideoUrl;
+            spaceVideoPreview.classList.remove('space-hidden');
+            spaceWallStatus.textContent = 'Video ready to send. ♡';
         });
 
         function beginEditWallMessage(message, card) {
@@ -3138,6 +3273,7 @@
 
         function getWallMessagePreview(message) {
             if (!message) return 'Message unavailable';
+            if (message.body === 'Video') return message.attachment_caption ? '🎬 ' + message.attachment_caption : '🎬 Video';
             if (message.body && message.body !== 'Photo') return message.body;
             if (message.attachment_caption) return '📷 ' + message.attachment_caption;
             if (message.has_attachment) return '📷 Photo';
@@ -3184,13 +3320,15 @@
             if (!wallToken || spaceSendButton.disabled) return;
             const input = document.getElementById('spaceMessageInput');
             const body = input.value.trim();
-            if (!body && !wallSelectedImageData) return;
+            if (!body && !wallSelectedImageData && !wallSelectedVideoFile) return;
             spaceSendButton.disabled = true;
             spaceSendButton.innerHTML = '&#8230;';
             spaceWallStatus.textContent = '';
             try {
                 let result;
-                if (wallSelectedImageData) {
+                if (wallSelectedVideoFile) {
+                    result = await uploadWallVideo(wallSelectedVideoFile, spaceVideoCaption.value.trim(), wallReplyTo);
+                } else if (wallSelectedImageData) {
                     result = await callWallRpc('post_wall_image', {
                         p_token: wallToken,
                         p_image_data: wallSelectedImageData,
@@ -3205,6 +3343,7 @@
                 if (!result.ok) throw new Error(result.error || 'Your message could not be sent.');
                 input.value = '';
                 clearWallAttachment();
+                clearWallVideo();
                 clearWallReply();
                 wallIsTyping = false;
                 if (wallTypingTimer) clearTimeout(wallTypingTimer);
@@ -3233,6 +3372,9 @@
                 try { await callWallRpc('set_wall_offline', { p_token: tokenToRevoke }); } catch (error) { /* continue signing out */ }
             }
             wallImageCache.clear();
+            wallVideoCache.clear();
+            clearWallAttachment();
+            clearWallVideo();
             wallToken = null;
             wallUser = null;
             wallCurrentUserId = null;
