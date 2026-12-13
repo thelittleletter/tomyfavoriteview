@@ -927,6 +927,20 @@
         .space-theme-toggle { border:1px solid #e5d8ce; border-radius:999px; padding:7px 11px; text-decoration:none; }
         .space-message-reply-action { display:inline-flex; align-items:center; gap:5px; margin-top:12px; padding:6px 11px; border:1px solid #eadbd6; border-radius:999px; background:rgba(255,253,251,.8); color:var(--dark-rose); font:11px 'DM Sans',sans-serif; cursor:pointer; }
         .space-message-reply-action:hover { background:#f8e9e8; }
+        .space-call-panel { margin:12px 0 16px; padding:14px; border:1px solid #eadbd5; border-radius:16px; background:#fffaf7; }
+        .space-call-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+        .space-call-heading p { margin:4px 0 0; color:var(--muted); font-size:12px; }
+        .space-call-videos { position:relative; display:grid; grid-template-columns:1fr; gap:8px; margin-top:12px; }
+        .space-call-videos video { display:block; width:100%; max-height:55vh; aspect-ratio:16/9; object-fit:cover; background:#20232c; border-radius:12px; }
+        #spaceLocalVideo { position:absolute; right:10px; bottom:10px; width:min(30%,180px); border:2px solid #fff; aspect-ratio:4/3; }
+        .space-call-controls { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:12px; }
+        .space-call-end { border:0; border-radius:999px; padding:9px 16px; background:#b94355; color:white; cursor:pointer; }
+        .space-incoming-call { margin:12px 0; padding:14px; border:1px solid #e7c8ce; border-radius:14px; background:#fff3f4; }
+        .space-incoming-call p { margin:6px 0 12px; font-size:13px; }
+        #spaceWallPanel.space-night-mode .space-call-panel { background:#22252d; border-color:#454b58; }
+        #spaceWallPanel.space-night-mode .space-call-heading p { color:#b9b2c0; }
+        #spaceWallPanel.space-night-mode .space-incoming-call { background:#30252e; border-color:#574451; }
+        @media(max-width:600px) { .space-call-videos video { max-height:45vh; } .space-call-controls button { flex:1 1 auto; } }
         #spaceWallPanel.space-night-mode { background:#17191f; border-color:#343743; color:#e7e2e8; }
         #spaceWallPanel.space-night-mode .space-top-actions,
         #spaceWallPanel.space-night-mode .space-management { border-color:#343743; }
@@ -1983,10 +1997,34 @@
             </div>
 
             <div id="spaceWallPanel" class="space-panel space-hidden">
+                <section id="spaceCallPanel" class="space-call-panel space-hidden" aria-live="polite">
+                    <div class="space-call-heading">
+                        <div><strong id="spaceCallTitle">Video call</strong><p id="spaceCallStatus">Connecting...</p></div>
+                        <button type="button" class="space-link-button" id="spaceCallClose" aria-label="Close call panel">✕</button>
+                    </div>
+                    <div class="space-call-videos">
+                        <video id="spaceRemoteVideo" autoplay playsinline></video>
+                        <video id="spaceLocalVideo" autoplay playsinline muted></video>
+                    </div>
+                    <div class="space-call-controls">
+                        <button type="button" class="secondary-button" id="spaceCallMute">🎙️ Mute</button>
+                        <button type="button" class="secondary-button" id="spaceCallCamera">📷 Camera off</button>
+                        <button type="button" class="space-call-end" id="spaceCallEnd">End call</button>
+                    </div>
+                </section>
+                <section id="spaceIncomingCall" class="space-incoming-call space-hidden" role="alertdialog" aria-live="assertive">
+                    <strong>📹 Incoming video call</strong>
+                    <p id="spaceIncomingCallText">Someone is calling you.</p>
+                    <div class="space-actions">
+                        <button type="button" class="primary-button" id="spaceAcceptCall">Accept</button>
+                        <button type="button" class="secondary-button" id="spaceDeclineCall">Decline</button>
+                    </div>
+                </section>
                 <div class="space-top-actions">
                     <span id="spaceSignedInAs">Signed in</span>
                     <div class="space-top-action-buttons">
                         <button class="space-link-button space-theme-toggle" type="button" id="spaceThemeToggle" aria-pressed="false">☾ Night mode</button>
+                        <button class="primary-button space-call-start" type="button" id="spaceStartCall">📹 Video call</button>
                         <button class="space-link-button" type="button" id="spaceLogout">Log out</button>
                     </div>
                 </div>
@@ -2659,6 +2697,175 @@
             }
         });
 
+        // Private one-to-one WebRTC calling, authenticated by the existing wall session token.
+        let wallCallId = null, wallCallRole = null, wallPeerConnection = null, wallLocalStream = null;
+        let wallCallPollTimer = null, wallSignalPollTimer = null, wallSignalCursor = 0, wallCallBusy = false;
+        let wallPendingIce = [], wallRemoteDescriptionReady = false;
+        const callPanel = document.getElementById('spaceCallPanel');
+        const incomingCallPanel = document.getElementById('spaceIncomingCall');
+        const localCallVideo = document.getElementById('spaceLocalVideo');
+        const remoteCallVideo = document.getElementById('spaceRemoteVideo');
+        const callStatusText = document.getElementById('spaceCallStatus');
+        const callTitleText = document.getElementById('spaceCallTitle');
+        const callRpc = (name, args) => callWallRpc(name, { p_token: wallToken, ...args });
+        const showCallPanel = visible => callPanel.classList.toggle('space-hidden', !visible);
+        const stopCallMedia = () => {
+            if (wallCallPollTimer) clearInterval(wallCallPollTimer);
+            if (wallSignalPollTimer) clearInterval(wallSignalPollTimer);
+            wallCallPollTimer = null; wallSignalPollTimer = null;
+            if (wallPeerConnection) wallPeerConnection.close();
+            wallPeerConnection = null;
+            if (wallLocalStream) wallLocalStream.getTracks().forEach(track => track.stop());
+            wallLocalStream = null; localCallVideo.srcObject = null; remoteCallVideo.srcObject = null;
+            wallPendingIce = []; wallRemoteDescriptionReady = false; wallSignalCursor = 0;
+            wallCallId = null; wallCallRole = null; wallCallBusy = false;
+            incomingCallPanel.classList.add('space-hidden'); showCallPanel(false);
+            document.getElementById('spaceCallMute').textContent = '🎙️ Mute';
+            document.getElementById('spaceCallCamera').textContent = '📷 Camera off';
+        };
+        const sendCallSignal = async (type, payload) => {
+            if (!wallCallId || !wallToken) return;
+            const result = await callRpc('send_video_call_signal', { p_call_id: wallCallId, p_signal_type: type, p_payload: payload });
+            if (!result.ok) throw new Error(result.error || 'Could not send call connection data.');
+        };
+        const flushCallIce = async () => {
+            if (!wallPeerConnection || !wallRemoteDescriptionReady) return;
+            const queued = wallPendingIce.splice(0);
+            for (const candidate of queued) { try { await wallPeerConnection.addIceCandidate(candidate); } catch (error) { console.warn(error); } }
+        };
+        const prepareCallMedia = async () => {
+            if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera and microphone access requires HTTPS and a supported browser.');
+            wallLocalStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: { facingMode: 'user' } });
+            localCallVideo.srcObject = wallLocalStream;
+            wallPeerConnection = new RTCPeerConnection({ iceServers: [
+                { urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }
+            ] });
+            wallLocalStream.getTracks().forEach(track => wallPeerConnection.addTrack(track, wallLocalStream));
+            wallPeerConnection.ontrack = event => { remoteCallVideo.srcObject = event.streams[0] || new MediaStream([event.track]); callStatusText.textContent = 'Connected'; };
+            wallPeerConnection.onicecandidate = event => {
+                if (event.candidate) sendCallSignal('ice', event.candidate.toJSON()).catch(error => { callStatusText.textContent = error.message; });
+            };
+            wallPeerConnection.onconnectionstatechange = () => {
+                const state = wallPeerConnection?.connectionState;
+                if (state === 'connected') callStatusText.textContent = 'Connected';
+                else if (state === 'connecting') callStatusText.textContent = 'Connecting video...';
+                else if (state === 'failed') callStatusText.textContent = 'Could not connect. This network may require a TURN relay.';
+                else if (state === 'disconnected') callStatusText.textContent = 'Connection interrupted...';
+            };
+        };
+        const processCallSignals = async () => {
+            if (!wallCallId || !wallPeerConnection) return;
+            const result = await callRpc('get_video_call_updates', { p_call_id: wallCallId, p_after_id: wallSignalCursor });
+            if (!result.ok) throw new Error(result.error || 'Unable to check call updates.');
+            for (const signal of (result.signals || [])) {
+                wallSignalCursor = Math.max(wallSignalCursor, Number(signal.id || 0));
+                if (signal.type === 'offer' && wallCallRole === 'callee' && !wallPeerConnection.remoteDescription) {
+                    await wallPeerConnection.setRemoteDescription(new RTCSessionDescription(signal.payload));
+                    wallRemoteDescriptionReady = true; await flushCallIce();
+                    const answer = await wallPeerConnection.createAnswer();
+                    await wallPeerConnection.setLocalDescription(answer);
+                    await sendCallSignal('answer', wallPeerConnection.localDescription.toJSON());
+                    callStatusText.textContent = 'Calling...';
+                } else if (signal.type === 'answer' && wallCallRole === 'caller' && !wallPeerConnection.remoteDescription) {
+                    await wallPeerConnection.setRemoteDescription(new RTCSessionDescription(signal.payload));
+                    wallRemoteDescriptionReady = true; await flushCallIce();
+                } else if (signal.type === 'ice') {
+                    const candidate = new RTCIceCandidate(signal.payload);
+                    if (wallRemoteDescriptionReady) { try { await wallPeerConnection.addIceCandidate(candidate); } catch (error) { console.warn(error); } }
+                    else wallPendingIce.push(candidate);
+                }
+            }
+            if (['ended','declined','missed'].includes(result.status)) {
+                callStatusText.textContent = result.status === 'missed' ? 'No answer.' : result.status === 'declined' ? 'Call declined.' : 'Call ended.';
+                setTimeout(() => { if (wallCallId) stopCallMedia(); }, 1800);
+            }
+        };
+        const startCallSignalPolling = () => {
+            if (wallSignalPollTimer) clearInterval(wallSignalPollTimer);
+            wallSignalPollTimer = setInterval(() => processCallSignals().catch(error => { callStatusText.textContent = error.message; }), 900);
+        };
+        const startCallStatusPolling = () => {
+            if (wallCallPollTimer) clearInterval(wallCallPollTimer);
+            wallCallPollTimer = setInterval(async () => {
+                if (!wallToken || !wallCallId) return;
+                try {
+                    const result = await callRpc('get_video_call_updates', { p_call_id: wallCallId, p_after_id: wallSignalCursor });
+                    if (!result.ok) throw new Error(result.error || 'Unable to check call status.');
+                    if (result.status === 'accepted' && wallCallRole === 'caller' && !wallPeerConnection && !wallCallBusy) {
+                        wallCallBusy = true; await prepareCallMedia();
+                        const offer = await wallPeerConnection.createOffer();
+                        await wallPeerConnection.setLocalDescription(offer);
+                        await sendCallSignal('offer', wallPeerConnection.localDescription.toJSON());
+                        callStatusText.textContent = 'Calling...'; startCallSignalPolling();
+                    } else if (['declined','missed','ended'].includes(result.status)) {
+                        callStatusText.textContent = result.status === 'missed' ? 'No answer.' : result.status === 'declined' ? 'Call declined.' : 'Call ended.';
+                        setTimeout(() => { if (wallCallId) stopCallMedia(); }, 1800);
+                    }
+                } catch (error) { callStatusText.textContent = error.message || 'Call status check failed.'; }
+            }, 1100);
+        };
+        const beginVideoCall = async () => {
+            if (!wallToken || wallCallId) return;
+            const button = document.getElementById('spaceStartCall'); button.disabled = true;
+            try {
+                const result = await callRpc('start_video_call', {});
+                if (!result.ok) throw new Error(result.error || 'Unable to start a call.');
+                wallCallId = result.call_id; wallCallRole = 'caller'; wallCallBusy = false;
+                callTitleText.textContent = 'Calling ' + (result.peer_name || 'your person');
+                callStatusText.textContent = 'Waiting for them to answer...';
+                showCallPanel(true); startCallStatusPolling();
+            } catch (error) { spaceWallStatus.textContent = error.message || 'Unable to start a video call.'; }
+            finally { button.disabled = false; }
+        };
+        const checkIncomingVideoCall = async () => {
+            if (!wallToken || wallCallId) return;
+            try {
+                const result = await callRpc('get_video_call_status', {});
+                if (!result.ok || !result.call || result.call.role !== 'callee' || result.call.status !== 'ringing') return;
+                wallCallId = result.call.call_id; wallCallRole = 'callee';
+                document.getElementById('spaceIncomingCallText').textContent = (result.call.peer_name || 'Someone') + ' is calling you.';
+                incomingCallPanel.classList.remove('space-hidden');
+            } catch (error) { console.warn('Incoming call check failed', error); }
+        };
+        const acceptVideoCall = async () => {
+            if (!wallCallId || wallCallRole !== 'callee') return;
+            const button = document.getElementById('spaceAcceptCall'); button.disabled = true;
+            try {
+                const result = await callRpc('respond_video_call', { p_call_id: wallCallId, p_accept: true });
+                if (!result.ok) throw new Error(result.error || 'This call is no longer available.');
+                incomingCallPanel.classList.add('space-hidden'); callTitleText.textContent = 'Video call';
+                callStatusText.textContent = 'Starting your camera and microphone...'; showCallPanel(true);
+                await prepareCallMedia(); startCallSignalPolling();
+            } catch (error) {
+                callStatusText.textContent = error.message || 'Could not accept the call.';
+                if (wallCallId) { try { await callRpc('end_video_call', { p_call_id: wallCallId }); } catch (_) {} }
+                stopCallMedia();
+            } finally { button.disabled = false; }
+        };
+        const endVideoCall = async () => {
+            const id = wallCallId;
+            if (id && wallToken) { try { await callRpc('end_video_call', { p_call_id: id }); } catch (error) { console.warn(error); } }
+            stopCallMedia();
+        };
+        document.getElementById('spaceStartCall').addEventListener('click', beginVideoCall);
+        document.getElementById('spaceAcceptCall').addEventListener('click', acceptVideoCall);
+        document.getElementById('spaceDeclineCall').addEventListener('click', async () => {
+            if (wallCallId) { try { await callRpc('respond_video_call', { p_call_id: wallCallId, p_accept: false }); } catch (error) { console.warn(error); } }
+            stopCallMedia();
+        });
+        document.getElementById('spaceCallEnd').addEventListener('click', endVideoCall);
+        document.getElementById('spaceCallClose').addEventListener('click', endVideoCall);
+        document.getElementById('spaceCallMute').addEventListener('click', () => {
+            const track = wallLocalStream?.getAudioTracks()[0]; if (!track) return;
+            track.enabled = !track.enabled;
+            document.getElementById('spaceCallMute').textContent = track.enabled ? '🎙️ Mute' : '🔇 Unmute';
+        });
+        document.getElementById('spaceCallCamera').addEventListener('click', () => {
+            const track = wallLocalStream?.getVideoTracks()[0]; if (!track) return;
+            track.enabled = !track.enabled;
+            document.getElementById('spaceCallCamera').textContent = track.enabled ? '📷 Camera off' : '📷 Camera on';
+        });
+
         function enterWall(token, name) {
             wallToken = token;
             wallUser = name;
@@ -2681,6 +2888,8 @@
                 updateWallPresence(wallIsTyping);
             }, 12000);
             wallPresencePollTimer = setInterval(loadWallPresence, 1200);
+            if (wallCallPollTimer) clearInterval(wallCallPollTimer);
+            wallCallPollTimer = setInterval(checkIncomingVideoCall, 1800);
         }
 
         async function loadWallMessages(options = {}) {
@@ -3542,6 +3751,10 @@
         });
 
         async function logoutWall() {
+            if (wallCallId) { try { await callRpc('end_video_call', { p_call_id: wallCallId }); } catch (error) { /* clean up local media anyway */ } }
+            stopCallMedia();
+            if (wallCallPollTimer) clearInterval(wallCallPollTimer);
+            wallCallPollTimer = null;
             const tokenToRevoke = wallToken;
             if (wallPollTimer) clearInterval(wallPollTimer);
             if (wallPresenceTimer) clearInterval(wallPresenceTimer);
