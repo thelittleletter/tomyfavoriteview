@@ -1512,6 +1512,61 @@
         body.site-locked #ourSpace #spaceGatePanel,
         body.site-locked #ourSpace #spaceSetupPanel { width: 100%; margin: 0; }
 
+        /* COVER PAGE: keep the shared-space shortcut in the upper corner. */
+        #cover { position: relative; }
+        #cover .cover-space-link {
+            position: absolute; top: 22px; right: 24px; margin: 0;
+            align-items: flex-end; z-index: 5;
+        }
+        #cover .cover-space-link span { display: none; }
+        #cover .cover-space-link .secondary-button {
+            padding: 10px 16px; border-radius: 999px;
+            background: rgba(255,253,249,.82); backdrop-filter: blur(8px);
+        }
+
+        /* FULL-SCREEN CHAT: only message history scrolls. */
+        body.site-space-open #ourSpace.active {
+            height: 100vh; height: 100dvh; min-height: 100vh; min-height: 100dvh;
+            padding: 0; overflow: hidden; align-items: stretch; justify-content: stretch;
+        }
+        body.site-space-open #ourSpace .space-header { display: none; }
+        body.site-space-open #ourSpace .space-container {
+            display: flex; flex-direction: column; width: 100%; max-width: none;
+            height: 100vh; height: 100dvh; min-height: 0; margin: 0;
+            padding: clamp(10px, 1.6vh, 18px) clamp(10px, 1.8vw, 24px);
+            border: 0; border-radius: 0; box-shadow: none; overflow: hidden;
+        }
+        body.site-space-open #ourSpace #spaceWallPanel:not(.space-hidden) {
+            display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0;
+            width: 100%; margin: 0; padding: 12px clamp(10px, 1.5vw, 22px); overflow: hidden;
+        }
+        body.site-space-open #ourSpace .space-top-actions,
+        body.site-space-open #ourSpace .space-management,
+        body.site-space-open #ourSpace .space-wall-headerline,
+        body.site-space-open #ourSpace .space-typing,
+        body.site-space-open #ourSpace .space-composer { flex: 0 0 auto; }
+        body.site-space-open #ourSpace .space-top-actions { margin: 0 0 8px; min-height: 42px; }
+        body.site-space-open #ourSpace .space-management { margin-bottom: 8px; }
+        body.site-space-open #ourSpace .space-wall-headerline { margin: 4px 0 6px; }
+        body.site-space-open #ourSpace .space-messages {
+            flex: 1 1 0; min-height: 0 !important; max-height: none !important;
+            height: auto; overflow-y: auto; overscroll-behavior: contain;
+            padding: 12px clamp(10px, 2vw, 28px);
+        }
+        body.site-space-open #ourSpace .space-composer { margin-top: 8px !important; }
+        body.site-space-open #ourSpace .space-composer textarea { min-height: 62px !important; max-height: 110px; }
+        body.site-space-open #ourSpace .space-field { margin: 6px 0; }
+        @media (max-width: 700px) {
+            #cover .cover-space-link { top: 14px; right: 12px; }
+            #cover .cover-space-link .secondary-button { padding: 8px 12px; font-size: 10px; }
+            body.site-space-open #ourSpace .space-container { padding: 8px; }
+            body.site-space-open #ourSpace #spaceWallPanel:not(.space-hidden) { padding: 8px; }
+            body.site-space-open #ourSpace .space-top-actions { align-items: flex-start; flex-wrap: wrap; gap: 6px; }
+            body.site-space-open #ourSpace .space-top-action-buttons { width: 100%; justify-content: space-between; flex-wrap: wrap; }
+            body.site-space-open #ourSpace .space-messages { padding: 8px 5px; }
+            body.site-space-open #ourSpace .space-composer textarea { min-height: 54px !important; }
+        }
+
     </style>
 </head>
 
@@ -2936,6 +2991,7 @@
 
         function enterWall(token, name) {
             document.body.classList.remove('site-locked');
+            document.body.classList.add('site-space-open');
             showPage('intro');
             wallToken = token;
             resetWallIdleTimer();
@@ -3799,6 +3855,7 @@
             changePinStatus.textContent = '';
             changePinPanel.classList.add('space-hidden');
             spaceGateSetupPanel.classList.add('space-hidden');
+            document.body.classList.remove('site-space-open');
             document.body.classList.add('site-locked');
             spaceGateStatus.textContent = lockReason || 'You have been signed out. Enter your PIN to continue.';
             showSpacePanel('gate');
