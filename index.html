@@ -1958,65 +1958,31 @@
             </div>
 
             <div id="spaceGatePanel" class="space-panel space-hidden">
-                <h2>One more step &#9825;</h2>
-                <p class="space-help">This shared space has an extra privacy lock. Enter its access password to continue.</p>
+                <h2>Welcome to Our Little Space &#9825;</h2>
+                <p class="space-help">Enter your six-digit PIN to unlock our shared space.</p>
                 <form id="spaceGateForm">
                     <div class="space-field">
-                        <label for="spaceGatePassword">Extra access password</label>
-                        <input id="spaceGatePassword" type="password" autocomplete="off" required maxlength="128" placeholder="Enter the extra password">
+                        <label for="spaceGatePassword">Your six-digit PIN</label>
+                        <input id="spaceGatePassword" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="current-password" required placeholder="Enter your PIN">
                     </div>
-                    <div class="space-actions">
-                        <button class="primary-button" id="spaceGateButton" type="submit">Unlock our space &#9825;</button>
-                    </div>
+                    <div class="space-actions"><button class="primary-button" id="spaceGateButton" type="submit">Continue &#9825;</button></div>
                 </form>
                 <p class="space-status" id="spaceGateStatus" role="status" aria-live="polite"></p>
             </div>
 
-            <div id="spaceLoginPanel" class="space-panel space-hidden">
-                <h2>Welcome back &#9825;</h2>
-                <p class="space-help">Choose your name and enter your six-digit PIN.</p>
-                <form id="spaceLoginForm">
-                    <div class="space-field">
-                        <label for="spaceUser">Your name</label>
-                        <select id="spaceUser" required>
-                            <option value="mark">Mark</option>
-                            <option value="april">April</option>
-                        </select>
-                    </div>
-                    <div class="space-field">
-                        <label for="spaceLoginPin">Six-digit PIN</label>
-                        <input id="spaceLoginPin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required placeholder="Enter your PIN">
-                    </div>
-                    <div class="space-actions">
-                        <button class="primary-button" id="spaceLoginButton" type="submit">Enter our space &#9825;</button>
-                    </div>
-                </form>
-                <div class="space-actions">
-                    <button class="space-link-button" type="button" id="showAprilSetup">First time here? April can create her PIN</button>
-                </div>
-                <p class="space-status" id="spaceLoginStatus" role="status" aria-live="polite"></p>
-            </div>
-
             <div id="spaceSetupPanel" class="space-panel space-hidden">
-                <h2>Welcome, April &#9825;</h2>
-                <p class="space-help">Use your private invitation code to create your own six-digit PIN. This is a one-time setup.</p>
+                <h2>Create your personal PIN &#9825;</h2>
+                <p class="space-help">This is your first sign-in. Choose a new six-digit PIN and confirm it. You'll use this PIN next time.</p>
                 <form id="spaceSetupForm">
                     <div class="space-field">
-                        <label for="spaceInviteCode">Private invitation code</label>
-                        <input id="spaceInviteCode" type="password" autocomplete="off" required placeholder="Enter your invitation code">
-                    </div>
-                    <div class="space-field">
-                        <label for="spaceNewPin">Create a six-digit PIN</label>
+                        <label for="spaceNewPin">Create your new six-digit PIN</label>
                         <input id="spaceNewPin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" required placeholder="Choose six digits">
                     </div>
                     <div class="space-field">
-                        <label for="spaceConfirmPin">Confirm your PIN</label>
+                        <label for="spaceConfirmPin">Confirm your new PIN</label>
                         <input id="spaceConfirmPin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" required placeholder="Enter it again">
                     </div>
-                    <div class="space-actions">
-                        <button class="primary-button" id="spaceSetupButton" type="submit">Create my PIN &#9825;</button>
-                        <button class="secondary-button" type="button" id="cancelAprilSetup">Back</button>
-                    </div>
+                    <div class="space-actions"><button class="primary-button" id="spaceSetupButton" type="submit">Save my PIN &#9825;</button></div>
                 </form>
                 <p class="space-status" id="spaceSetupStatus" role="status" aria-live="polite"></p>
             </div>
@@ -2059,7 +2025,7 @@
                     <div class="space-actions">
                         <button class="space-link-button" type="button" id="showChangeNickname">Manage nicknames</button>
                         <button class="space-link-button" type="button" id="showChangePin">Change my PIN</button>
-                        <button class="space-link-button" type="button" id="spaceGateSetupToggle">Add extra password</button>
+                        
                         <button class="space-danger-button" type="button" id="clearConversation">Clear conversation</button>
                     </div>
                 </div>
@@ -2600,6 +2566,7 @@
 
         let wallToken = null;
         let wallGateToken = null;
+        let wallPinSetupToken = null;
         let workspaceGateEnabled = false;
         let wallIdleLockTimer = null;
         const WALL_IDLE_LOCK_MS = 5 * 60 * 1000;
@@ -2689,16 +2656,12 @@
         async function initializeWorkspaceGate() {
             try {
                 const result = await callWallRpc('get_workspace_gate_status', {});
-                workspaceGateEnabled = result.enabled === true;
-                document.getElementById('spaceGateSetupToggle').textContent =
-                    workspaceGateEnabled ? 'Change extra password' : 'Add extra password';
+                if (result.enabled !== true || result.mode !== 'pin') throw new Error('PIN security is unavailable.');
+                workspaceGateEnabled = true;
                 spaceGateButton.disabled = false;
-                showSpacePanel(workspaceGateEnabled ? 'gate' : 'login');
-                if (workspaceGateEnabled) {
-                    spaceGateStatus.textContent = 'Enter the extra password to continue.';
-                }
+                showSpacePanel('gate');
+                spaceGateStatus.textContent = 'Enter your six-digit PIN to continue.';
             } catch (error) {
-                // Fail closed: do not show the regular PIN login if the gate status cannot be checked.
                 showSpacePanel('gate');
                 spaceGateButton.disabled = true;
                 spaceGateStatus.textContent = 'Unable to verify the security lock. Please refresh and try again.';
@@ -2708,152 +2671,52 @@
         spaceGateForm.addEventListener('submit', async event => {
             event.preventDefault();
             if (spaceGateButton.disabled) return;
+            const pin = document.getElementById('spaceGatePassword').value;
+            if (!/^\\d{6}$/.test(pin)) { spaceGateStatus.textContent = 'Please enter exactly six digits.'; return; }
             spaceGateButton.disabled = true;
-            spaceGateButton.textContent = 'Unlocking...';
+            spaceGateButton.textContent = 'Checking...';
             spaceGateStatus.textContent = '';
             try {
-                const password = document.getElementById('spaceGatePassword').value;
-                const result = await callWallRpc('verify_workspace_gate', { p_password: password });
-                if (!result.ok || !result.gate_token) {
-                    throw new Error(result.error || 'The access password is incorrect.');
-                }
-                wallGateToken = result.gate_token;
+                const result = await callWallRpc('verify_workspace_gate', { p_password: pin });
+                if (!result.ok) throw new Error(result.error || 'That PIN is incorrect.');
                 spaceGateForm.reset();
-                spaceGateStatus.textContent = 'Unlocked. Please enter your usual account PIN.';
-                showSpacePanel('login');
-                document.getElementById('spaceUser').focus();
+                if (result.setup_required === true && result.setup_token) {
+                    wallPinSetupToken = result.setup_token;
+                    spaceSetupStatus.textContent = 'Please create your personal PIN.';
+                    showSpacePanel('setup');
+                    document.getElementById('spaceNewPin').focus();
+                } else if (result.token) {
+                    enterWall(result.token, result.name || 'Member');
+                } else throw new Error('The login response was incomplete. Please try again.');
             } catch (error) {
-                spaceGateStatus.textContent = error.message || 'Unable to unlock the website.';
+                spaceGateStatus.textContent = error.message || 'Unable to sign in. Please try again.';
             } finally {
                 spaceGateButton.disabled = false;
-                spaceGateButton.textContent = 'Unlock our space ♡';
-            }
-        });
-
-        document.getElementById('spaceGateSetupToggle').addEventListener('click', () => {
-            spaceGateSetupStatus.textContent = '';
-            spaceGateSetupForm.reset();
-            spaceGateSetupPanel.classList.remove('space-hidden');
-            document.getElementById('spaceGateNewPassword').focus();
-        });
-
-        document.getElementById('cancelSpaceGateSetup').addEventListener('click', () => {
-            spaceGateSetupForm.reset();
-            spaceGateSetupStatus.textContent = '';
-            spaceGateSetupPanel.classList.add('space-hidden');
-        });
-
-        spaceGateSetupForm.addEventListener('submit', async event => {
-            event.preventDefault();
-            if (!wallToken || spaceGateSetupButton.disabled) return;
-            const password = document.getElementById('spaceGateNewPassword').value;
-            const confirmation = document.getElementById('spaceGateConfirmPassword').value;
-            if (password.length < 12 || password.length > 128) {
-                spaceGateSetupStatus.textContent = 'Use a password between 12 and 128 characters.';
-                return;
-            }
-            if (password !== confirmation) {
-                spaceGateSetupStatus.textContent = 'The passwords do not match.';
-                return;
-            }
-            spaceGateSetupButton.disabled = true;
-            spaceGateSetupButton.textContent = 'Saving...';
-            spaceGateSetupStatus.textContent = '';
-            try {
-                const result = await callWallRpc('set_workspace_gate_password', {
-                    p_token: wallToken,
-                    p_new_password: password
-                });
-                if (!result.ok) throw new Error(result.error || 'Unable to save the extra password.');
-                workspaceGateEnabled = true;
-                wallGateToken = null;
-                spaceGateSetupForm.reset();
-                spaceGateSetupPanel.classList.add('space-hidden');
-                spaceGateStatus.textContent = 'Extra security is enabled. Unlock to continue.';
-                await logoutWall('Extra security is enabled. Please unlock to continue.');
-            } catch (error) {
-                spaceGateSetupStatus.textContent = error.message || 'Unable to save the extra password.';
-            } finally {
-                spaceGateSetupButton.disabled = false;
-                spaceGateSetupButton.textContent = 'Save extra password';
-            }
-        });
-
-        document.getElementById('showAprilSetup').addEventListener('click', () => {
-            spaceSetupStatus.textContent = '';
-            spaceSetupForm.reset();
-            showSpacePanel('setup');
-        });
-
-        document.getElementById('cancelAprilSetup').addEventListener('click', () => {
-            showSpacePanel('login');
-        });
-
-        spaceLoginForm.addEventListener('submit', async event => {
-            event.preventDefault();
-            if (spaceLoginButton.disabled) return;
-            spaceLoginButton.disabled = true;
-            spaceLoginButton.textContent = 'Checking...';
-            spaceLoginStatus.textContent = '';
-            try {
-                const user = document.getElementById('spaceUser').value;
-                const pin = document.getElementById('spaceLoginPin').value;
-                const result = await callWallRpc('verify_wall_pin', {
-                    p_user: user,
-                    p_pin: pin,
-                    p_gate_token: wallGateToken
-                });
-                if (!result.ok || !result.token) {
-                    throw new Error(result.error || 'That name and PIN combination is not valid.');
-                }
-                wallGateToken = null;
-                enterWall(result.token, result.name || (user === 'april' ? 'April' : 'Mark'));
-                spaceLoginForm.reset();
-            } catch (error) {
-                spaceLoginStatus.textContent = error.message || 'Unable to sign in. Please try again.';
-            } finally {
-                spaceLoginButton.disabled = false;
-                spaceLoginButton.textContent = 'Enter our space ♡';
+                spaceGateButton.textContent = 'Continue ♡';
             }
         });
 
         spaceSetupForm.addEventListener('submit', async event => {
             event.preventDefault();
-            if (spaceSetupButton.disabled) return;
-            const invite = document.getElementById('spaceInviteCode').value.trim();
+            if (!wallPinSetupToken || spaceSetupButton.disabled) return;
             const pin = document.getElementById('spaceNewPin').value;
             const confirmation = document.getElementById('spaceConfirmPin').value;
-            if (!/^\d{6}$/.test(pin)) {
-                spaceSetupStatus.textContent = 'Please choose exactly six digits.';
-                return;
-            }
-            if (pin !== confirmation) {
-                spaceSetupStatus.textContent = 'The PINs do not match. Please try again.';
-                return;
-            }
+            if (!/^\\d{6}$/.test(pin)) { spaceSetupStatus.textContent = 'Please choose exactly six digits.'; return; }
+            if (pin !== confirmation) { spaceSetupStatus.textContent = 'The PINs do not match. Please try again.'; return; }
             spaceSetupButton.disabled = true;
-            spaceSetupButton.textContent = 'Creating your PIN...';
+            spaceSetupButton.textContent = 'Saving...';
             spaceSetupStatus.textContent = '';
             try {
-                const setup = await callWallRpc('setup_april_pin', {
-                    p_invite: invite,
-                    p_pin: pin
-                });
-                if (!setup.ok) throw new Error(setup.error || 'The invitation code is invalid, expired, or already used.');
-                const login = await callWallRpc('verify_wall_pin', {
-                    p_user: 'april',
-                    p_pin: pin,
-                    p_gate_token: wallGateToken
-                });
-                if (!login.ok || !login.token) throw new Error('Your PIN was created, but sign-in did not complete. Please return and log in.');
+                const result = await callWallRpc('set_workspace_gate_password', { p_token: wallPinSetupToken, p_new_password: pin });
+                if (!result.ok || !result.token) throw new Error(result.error || 'Unable to save your new PIN.');
+                wallPinSetupToken = null;
                 spaceSetupForm.reset();
-                wallGateToken = null;
-                enterWall(login.token, login.name || 'April');
+                enterWall(result.token, result.name || 'Member');
             } catch (error) {
-                spaceSetupStatus.textContent = error.message || 'Unable to create the PIN. Please try again.';
+                spaceSetupStatus.textContent = error.message || 'Unable to save your PIN. Please try again.';
             } finally {
                 spaceSetupButton.disabled = false;
-                spaceSetupButton.textContent = 'Create my PIN ♡';
+                spaceSetupButton.textContent = 'Save my PIN ♡';
             }
         });
 
@@ -3957,6 +3820,7 @@
             clearWallVideo();
             wallToken = null;
             wallGateToken = null;
+            wallPinSetupToken = null;
             wallUser = null;
             wallCurrentUserId = null;
             wallEditingMessageId = null;
@@ -3967,13 +3831,8 @@
             changePinStatus.textContent = '';
             changePinPanel.classList.add('space-hidden');
             spaceGateSetupPanel.classList.add('space-hidden');
-            if (workspaceGateEnabled) {
-                spaceGateStatus.textContent = lockReason || 'You have been signed out. Unlock to continue.';
-                showSpacePanel('gate');
-            } else {
-                spaceLoginStatus.textContent = lockReason || 'You have been signed out.';
-                showSpacePanel('login');
-            }
+            spaceGateStatus.textContent = lockReason || 'You have been signed out. Enter your PIN to continue.';
+            showSpacePanel('gate');
             if (tokenToRevoke) {
                 try {
                     await callWallRpc('logout_wall', { p_token: tokenToRevoke });
