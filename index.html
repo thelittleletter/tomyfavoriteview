@@ -2648,7 +2648,7 @@
 
         function showSpacePanel(panel) {
             spaceGatePanel.classList.toggle('space-hidden', panel !== 'gate');
-            spaceLoginPanel.classList.toggle('space-hidden', panel !== 'login');
+            if (spaceLoginPanel) spaceLoginPanel.classList.toggle('space-hidden', panel !== 'login');
             spaceSetupPanel.classList.toggle('space-hidden', panel !== 'setup');
             spaceWallPanel.classList.toggle('space-hidden', panel !== 'wall');
         }
