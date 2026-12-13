@@ -1405,6 +1405,17 @@
             border: 1px solid #eadbd5; border-radius: 14px; background: #fffdfb;
             box-shadow: 0 12px 34px rgba(55, 38, 34, .18);
         }
+        .space-composer-menu-actions {
+            display: flex; gap: 8px; padding-bottom: 10px; margin-bottom: 10px;
+            border-bottom: 1px solid #eee2dc;
+        }
+        .space-composer-menu-action {
+            display: inline-flex; align-items: center; gap: 7px; padding: 8px 11px;
+            border: 1px solid #eadbd5; border-radius: 10px; background: #fffaf6;
+            color: var(--ink); font: 12px 'DM Sans', sans-serif; cursor: pointer;
+        }
+        .space-composer-menu-action:hover { background: #f8eee9; }
+        .space-composer-menu-action span { font-weight: 600; }
         .space-emoji-picker-title { margin: 0 0 9px; color: #806d68; font: 600 11px 'DM Sans', sans-serif; }
         .space-emoji-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; max-height: 230px; overflow-y: auto; }
         .space-emoji-option {
@@ -1412,6 +1423,8 @@
             background: transparent; cursor: pointer; font: 21px/1 'DM Sans', sans-serif;
         }
         .space-emoji-option:hover, .space-emoji-option:focus-visible { background: #f5e9e5; outline: none; }
+        #spaceWallPanel.space-night-mode .space-composer-menu-action { background:#292d36; border-color:#454b58; color:#f1edf0; }
+        #spaceWallPanel.space-night-mode .space-composer-menu-actions { border-color:#454b58; }
         #spaceWallPanel.space-night-mode .space-emoji-toggle { background:#292d36; border-color:#4b4653; color:#f0c4cc; }
         #spaceWallPanel.space-night-mode .space-emoji-picker { background:#22252d; border-color:#4b4653; }
         #spaceWallPanel.space-night-mode .space-emoji-picker-title { color:#c8bbc2; }
@@ -2044,10 +2057,13 @@
                     <div class="space-field">
                         <label for="spaceMessageInput">Leave a message</label>
                         <div class="space-input-row">
-                            <textarea id="spaceMessageInput" maxlength="2000" placeholder="Write something here..."></textarea>
                             <div class="space-emoji-wrap" id="spaceEmojiWrap">
-                                <button class="space-emoji-toggle" id="spaceEmojiToggle" type="button" aria-label="Add emoji" title="Add emoji" aria-expanded="false">😊</button>
-                                <div class="space-emoji-picker space-hidden" id="spaceEmojiPicker" role="dialog" aria-label="Choose an emoji">
+                                <button class="space-emoji-toggle" id="spaceEmojiToggle" type="button" aria-label="Add emoji, photo, or video" title="Add emoji, photo, or video" aria-expanded="false">😊</button>
+                                <div class="space-emoji-picker space-hidden" id="spaceEmojiPicker" role="dialog" aria-label="Emoji and attachment menu">
+                                    <div class="space-composer-menu-actions">
+                                        <button class="space-composer-menu-action" type="button" id="spaceMenuAttachPhoto">🖼️ <span>Photo</span></button>
+                                        <button class="space-composer-menu-action" type="button" id="spaceMenuAttachVideo">🎥 <span>Video</span></button>
+                                    </div>
                                     <div class="space-emoji-picker-title">Choose an emoji</div>
                                     <div class="space-emoji-grid"><button type="button" class="space-emoji-option" data-emoji="😀" aria-label="Insert 😀">😀</button><button type="button" class="space-emoji-option" data-emoji="😃" aria-label="Insert 😃">😃</button><button type="button" class="space-emoji-option" data-emoji="😄" aria-label="Insert 😄">😄</button><button type="button" class="space-emoji-option" data-emoji="😁" aria-label="Insert 😁">😁</button><button type="button" class="space-emoji-option" data-emoji="😆" aria-label="Insert 😆">😆</button><button type="button" class="space-emoji-option" data-emoji="🥹" aria-label="Insert 🥹">🥹</button><button type="button" class="space-emoji-option" data-emoji="😂" aria-label="Insert 😂">😂</button><button type="button" class="space-emoji-option" data-emoji="🤣" aria-label="Insert 🤣">🤣</button><button type="button" class="space-emoji-option" data-emoji="😊" aria-label="Insert 😊">😊</button><button type="button" class="space-emoji-option" data-emoji="😍" aria-label="Insert 😍">😍</button><button type="button" class="space-emoji-option" data-emoji="🥰" aria-label="Insert 🥰">🥰</button><button type="button" class="space-emoji-option" data-emoji="😘" aria-label="Insert 😘">😘</button><button type="button" class="space-emoji-option" data-emoji="😗" aria-label="Insert 😗">😗</button><button type="button" class="space-emoji-option" data-emoji="😚" aria-label="Insert 😚">😚</button><button type="button" class="space-emoji-option" data-emoji="😋" aria-label="Insert 😋">😋</button><button type="button" class="space-emoji-option" data-emoji="😎" aria-label="Insert 😎">😎</button><button type="button" class="space-emoji-option" data-emoji="🤗" aria-label="Insert 🤗">🤗</button><button type="button" class="space-emoji-option" data-emoji="🤔" aria-label="Insert 🤔">🤔</button><button type="button" class="space-emoji-option" data-emoji="🥳" aria-label="Insert 🥳">🥳</button><button type="button" class="space-emoji-option" data-emoji="😴" aria-label="Insert 😴">😴</button><button type="button" class="space-emoji-option" data-emoji="😭" aria-label="Insert 😭">😭</button><button type="button" class="space-emoji-option" data-emoji="😢" aria-label="Insert 😢">😢</button><button type="button" class="space-emoji-option" data-emoji="😤" aria-label="Insert 😤">😤</button><button type="button" class="space-emoji-option" data-emoji="😡" aria-label="Insert 😡">😡</button><button type="button" class="space-emoji-option" data-emoji="🤯" aria-label="Insert 🤯">🤯</button><button type="button" class="space-emoji-option" data-emoji="😱" aria-label="Insert 😱">😱</button><button type="button" class="space-emoji-option" data-emoji="😳" aria-label="Insert 😳">😳</button><button type="button" class="space-emoji-option" data-emoji="🥺" aria-label="Insert 🥺">🥺</button><button type="button" class="space-emoji-option" data-emoji="🙄" aria-label="Insert 🙄">🙄</button><button type="button" class="space-emoji-option" data-emoji="😇" aria-label="Insert 😇">😇</button><button type="button" class="space-emoji-option" data-emoji="❤️" aria-label="Insert ❤️">❤️</button><button type="button" class="space-emoji-option" data-emoji="🩷" aria-label="Insert 🩷">🩷</button><button type="button" class="space-emoji-option" data-emoji="🧡" aria-label="Insert 🧡">🧡</button><button type="button" class="space-emoji-option" data-emoji="💛" aria-label="Insert 💛">💛</button><button type="button" class="space-emoji-option" data-emoji="💚" aria-label="Insert 💚">💚</button><button type="button" class="space-emoji-option" data-emoji="💙" aria-label="Insert 💙">💙</button><button type="button" class="space-emoji-option" data-emoji="💜" aria-label="Insert 💜">💜</button><button type="button" class="space-emoji-option" data-emoji="🖤" aria-label="Insert 🖤">🖤</button><button type="button" class="space-emoji-option" data-emoji="🤍" aria-label="Insert 🤍">🤍</button><button type="button" class="space-emoji-option" data-emoji="💔" aria-label="Insert 💔">💔</button><button type="button" class="space-emoji-option" data-emoji="💕" aria-label="Insert 💕">💕</button><button type="button" class="space-emoji-option" data-emoji="💞" aria-label="Insert 💞">💞</button><button type="button" class="space-emoji-option" data-emoji="💖" aria-label="Insert 💖">💖</button><button type="button" class="space-emoji-option" data-emoji="💗" aria-label="Insert 💗">💗</button><button type="button" class="space-emoji-option" data-emoji="💘" aria-label="Insert 💘">💘</button><button type="button" class="space-emoji-option" data-emoji="💝" aria-label="Insert 💝">💝</button><button type="button" class="space-emoji-option" data-emoji="💯" aria-label="Insert 💯">💯</button><button type="button" class="space-emoji-option" data-emoji="✨" aria-label="Insert ✨">✨</button><button type="button" class="space-emoji-option" data-emoji="⭐" aria-label="Insert ⭐">⭐</button><button type="button" class="space-emoji-option" data-emoji="🌙" aria-label="Insert 🌙">🌙</button><button type="button" class="space-emoji-option" data-emoji="☀️" aria-label="Insert ☀️">☀️</button><button type="button" class="space-emoji-option" data-emoji="🌈" aria-label="Insert 🌈">🌈</button><button type="button" class="space-emoji-option" data-emoji="🔥" aria-label="Insert 🔥">🔥</button><button type="button" class="space-emoji-option" data-emoji="🎉" aria-label="Insert 🎉">🎉</button><button type="button" class="space-emoji-option" data-emoji="🎂" aria-label="Insert 🎂">🎂</button><button type="button" class="space-emoji-option" data-emoji="🎁" aria-label="Insert 🎁">🎁</button><button type="button" class="space-emoji-option" data-emoji="👏" aria-label="Insert 👏">👏</button><button type="button" class="space-emoji-option" data-emoji="🙌" aria-label="Insert 🙌">🙌</button><button type="button" class="space-emoji-option" data-emoji="🙏" aria-label="Insert 🙏">🙏</button><button type="button" class="space-emoji-option" data-emoji="👍" aria-label="Insert 👍">👍</button><button type="button" class="space-emoji-option" data-emoji="👎" aria-label="Insert 👎">👎</button><button type="button" class="space-emoji-option" data-emoji="🤝" aria-label="Insert 🤝">🤝</button><button type="button" class="space-emoji-option" data-emoji="💪" aria-label="Insert 💪">💪</button><button type="button" class="space-emoji-option" data-emoji="🫶" aria-label="Insert 🫶">🫶</button><button type="button" class="space-emoji-option" data-emoji="👀" aria-label="Insert 👀">👀</button><button type="button" class="space-emoji-option" data-emoji="🐱" aria-label="Insert 🐱">🐱</button><button type="button" class="space-emoji-option" data-emoji="🐻" aria-label="Insert 🐻">🐻</button><button type="button" class="space-emoji-option" data-emoji="🌸" aria-label="Insert 🌸">🌸</button><button type="button" class="space-emoji-option" data-emoji="🌷" aria-label="Insert 🌷">🌷</button><button type="button" class="space-emoji-option" data-emoji="🌹" aria-label="Insert 🌹">🌹</button><button type="button" class="space-emoji-option" data-emoji="🍀" aria-label="Insert 🍀">🍀</button><button type="button" class="space-emoji-option" data-emoji="☕" aria-label="Insert ☕">☕</button><button type="button" class="space-emoji-option" data-emoji="🍓" aria-label="Insert 🍓">🍓</button><button type="button" class="space-emoji-option" data-emoji="🍕" aria-label="Insert 🍕">🍕</button></div>
                                 </div>
@@ -2055,13 +2071,11 @@
                             <button class="primary-button space-send-icon" id="spaceSendButton" type="submit" aria-label="Send message" title="Send message">&#10148;</button>
                         </div>
                     </div>
-                    <div class="space-attachment-tools">
-                        <input id="spaceImageInput" type="file" accept="image/*" class="space-hidden">
-                        <input id="spaceVideoInput" type="file" accept="video/mp4,video/quicktime,video/webm" class="space-hidden">
-                        <button class="space-attach-button" id="spaceAttachButton" type="button">🖼️ Attach photo</button>
-                        <button class="space-attach-button" id="spaceVideoAttachButton" type="button">🎬 Attach video</button>
-                        <span class="space-help">Photos are resized before sending (up to 600 KB). Videos up to 50 MB (MP4, MOV, WebM).</span>
+                    <div class="space-hidden" aria-hidden="true">
+                        <input id="spaceImageInput" type="file" accept="image/*">
+                        <input id="spaceVideoInput" type="file" accept="video/mp4,video/quicktime,video/webm">
                     </div>
+                    <p class="space-help">Photos are resized before sending (up to 600 KB). Videos up to 50 MB (MP4, MOV, WebM).</p>
                     <div id="spaceAttachmentPreview" class="space-attach-preview space-hidden">
                         <img id="spaceAttachmentPreviewImage" alt="Photo preview">
                         <input id="spaceImageCaption" type="text" maxlength="180" placeholder="Add a caption (optional)">
@@ -3100,9 +3114,15 @@
         const spaceVideoPreview = document.getElementById('spaceVideoPreview');
         const spaceVideoPreviewPlayer = document.getElementById('spaceVideoPreviewPlayer');
         const spaceVideoCaption = document.getElementById('spaceVideoCaption');
-        document.getElementById('spaceAttachButton').addEventListener('click', () => spaceImageInput.click());
+        document.getElementById('spaceMenuAttachPhoto').addEventListener('click', () => {
+            closeSpaceEmojiPicker();
+            spaceImageInput.click();
+        });
+        document.getElementById('spaceMenuAttachVideo').addEventListener('click', () => {
+            closeSpaceEmojiPicker();
+            spaceVideoInput.click();
+        });
         document.getElementById('removeSpaceAttachment').addEventListener('click', clearWallAttachment);
-        document.getElementById('spaceVideoAttachButton').addEventListener('click', () => spaceVideoInput.click());
         document.getElementById('removeSpaceVideo').addEventListener('click', clearWallVideo);
         function clearWallVideo() {
             wallSelectedVideoFile = null;
