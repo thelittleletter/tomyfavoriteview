@@ -2720,6 +2720,7 @@
             wallPendingIce = []; wallRemoteDescriptionReady = false; wallSignalCursor = 0;
             wallCallId = null; wallCallRole = null; wallCallBusy = false;
             incomingCallPanel.classList.add('space-hidden'); showCallPanel(false);
+            if (wallToken) wallCallPollTimer = setInterval(checkIncomingVideoCall, 1800);
             document.getElementById('spaceCallMute').textContent = '🎙️ Mute';
             document.getElementById('spaceCallCamera').textContent = '📷 Camera off';
         };
@@ -2801,7 +2802,13 @@
                         callStatusText.textContent = result.status === 'missed' ? 'No answer.' : result.status === 'declined' ? 'Call declined.' : 'Call ended.';
                         setTimeout(() => { if (wallCallId) stopCallMedia(); }, 1800);
                     }
-                } catch (error) { callStatusText.textContent = error.message || 'Call status check failed.'; }
+                } catch (error) {
+                    callStatusText.textContent = error.message || 'Call status check failed.';
+                    if (wallCallRole === 'caller' && wallCallBusy && !wallPeerConnection) {
+                        try { await callRpc('end_video_call', { p_call_id: wallCallId }); } catch (_) {}
+                        stopCallMedia();
+                    }
+                }
             }, 1100);
         };
         const beginVideoCall = async () => {
