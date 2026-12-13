@@ -3432,6 +3432,7 @@
             try {
                 const result = await callWallRpc('get_wall_presence', { p_token: wallToken });
                 if (!result.ok) return;
+                if (result.current_user_id && !wallCurrentUserId) wallCurrentUserId = result.current_user_id;
                 const other = (result.users || []).find(user => String(user.user_id) !== String(wallCurrentUserId));
                 const presence = document.getElementById('spacePresence');
                 const lastSeen = document.getElementById('spaceLastSeen');
