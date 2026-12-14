@@ -932,6 +932,8 @@
         .space-call-heading p { margin:4px 0 0; color:var(--muted); font-size:12px; }
         .space-call-videos { position:relative; display:grid; grid-template-columns:1fr; gap:8px; margin-top:12px; }
         .space-call-videos video { display:block; width:100%; max-height:55vh; aspect-ratio:16/9; object-fit:cover; background:#20232c; border-radius:12px; }
+        /* Keep both camera previews in their natural, non-mirrored orientation. */
+        #spaceLocalVideo, #spaceRemoteVideo { transform: none !important; -webkit-transform: none !important; }
         .space-call-panel.audio-only .space-call-videos { display:none; }
         .space-call-panel.audio-only #spaceCallCamera { display:none; }
         .space-call-mode-buttons { display:flex; flex-wrap:wrap; align-items:center; gap:7px; }
@@ -2837,7 +2839,7 @@
         let wallPinSetupToken = null;
         let workspaceGateEnabled = false;
         let wallIdleLockTimer = null;
-        const WALL_IDLE_LOCK_MS = 15 * 60 * 1000;
+        const WALL_IDLE_LOCK_MS = 5 * 60 * 1000;
         let wallUser = null;
         let wallCurrentUserId = null;
         let wallPollTimer = null;
@@ -3215,7 +3217,7 @@
             wallIdleLockTimer = null;
             if (wallCallId) return;
             wallIdleLockTimer = setTimeout(() => {
-                if (wallToken && !wallCallId) logoutWall('Locked after fifteen minutes of inactivity. Unlock to continue.');
+                if (wallToken && !wallCallId) logoutWall('Locked after five minutes of inactivity. Unlock to continue.');
             }, WALL_IDLE_LOCK_MS);
         }
 
