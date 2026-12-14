@@ -932,6 +932,10 @@
         .space-call-heading p { margin:4px 0 0; color:var(--muted); font-size:12px; }
         .space-call-videos { position:relative; display:grid; grid-template-columns:1fr; gap:8px; margin-top:12px; }
         .space-call-videos video { display:block; width:100%; max-height:55vh; aspect-ratio:16/9; object-fit:cover; background:#20232c; border-radius:12px; }
+        .space-call-panel.audio-only .space-call-videos { display:none; }
+        .space-call-panel.audio-only #spaceCallCamera { display:none; }
+        .space-call-mode-buttons { display:flex; flex-wrap:wrap; align-items:center; gap:7px; }
+        .space-call-mode-buttons button { white-space:nowrap; }
         #spaceLocalVideo { position:absolute; right:10px; bottom:10px; width:min(30%,180px); border:2px solid #fff; aspect-ratio:4/3; }
         .space-call-controls { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:12px; }
         .space-call-end { border:0; border-radius:999px; padding:9px 16px; background:#b94355; color:white; cursor:pointer; }
@@ -2150,8 +2154,9 @@
                         <div><strong id="spaceCallTitle">Video call</strong><p id="spaceCallStatus">Connecting...</p></div>
                         <button type="button" class="space-link-button" id="spaceCallClose" aria-label="Close call panel">✕</button>
                     </div>
+                    <audio id="spaceRemoteAudio" autoplay playsinline></audio>
                     <div class="space-call-videos">
-                        <video id="spaceRemoteVideo" autoplay playsinline></video>
+                        <video id="spaceRemoteVideo" autoplay playsinline muted></video>
                         <video id="spaceLocalVideo" autoplay playsinline muted></video>
                     </div>
                     <div class="space-call-controls">
@@ -2161,7 +2166,7 @@
                     </div>
                 </section>
                 <section id="spaceIncomingCall" class="space-incoming-call space-hidden" role="alertdialog" aria-live="assertive">
-                    <strong>📹 Incoming video call</strong>
+                    <strong id="spaceIncomingCallHeading">Incoming call</strong>
                     <p id="spaceIncomingCallText">Someone is calling you.</p>
                     <div class="space-actions">
                         <button type="button" class="primary-button" id="spaceAcceptCall">Accept</button>
@@ -2172,7 +2177,10 @@
                     <span id="spaceSignedInAs">Signed in</span>
                     <div class="space-top-action-buttons">
                         <button class="space-link-button space-theme-toggle" type="button" id="spaceThemeToggle" aria-pressed="false">☾ Night mode</button>
-                        <button class="primary-button space-call-start" type="button" id="spaceStartCall">📹 Video call</button>
+                        <div class="space-call-mode-buttons">
+                            <button class="primary-button space-call-start" type="button" id="spaceStartAudioCall">☎️ Voice call</button>
+                            <button class="primary-button space-call-start" type="button" id="spaceStartVideoCall">📹 Video call</button>
+                        </div>
                         <button class="space-link-button" type="button" id="spaceLogout">Log out</button>
                     </div>
                 </div>
@@ -2891,13 +2899,14 @@
         });
 
         // Private one-to-one WebRTC calling, authenticated by the existing wall session token.
-        let wallCallId = null, wallCallRole = null, wallPeerConnection = null, wallLocalStream = null;
+        let wallCallId = null, wallCallRole = null, wallCallType = null, wallPeerConnection = null, wallLocalStream = null;
         let wallCallPollTimer = null, wallSignalPollTimer = null, wallSignalCursor = 0, wallCallBusy = false;
         let wallPendingIce = [], wallRemoteDescriptionReady = false;
         const callPanel = document.getElementById('spaceCallPanel');
         const incomingCallPanel = document.getElementById('spaceIncomingCall');
         const localCallVideo = document.getElementById('spaceLocalVideo');
         const remoteCallVideo = document.getElementById('spaceRemoteVideo');
+        const remoteCallAudio = document.getElementById('spaceRemoteAudio');
         const callStatusText = document.getElementById('spaceCallStatus');
         const callTitleText = document.getElementById('spaceCallTitle');
         const callRpc = (name, args) => callWallRpc(name, { p_token: wallToken, ...args });
@@ -2909,9 +2918,10 @@
             if (wallPeerConnection) wallPeerConnection.close();
             wallPeerConnection = null;
             if (wallLocalStream) wallLocalStream.getTracks().forEach(track => track.stop());
-            wallLocalStream = null; localCallVideo.srcObject = null; remoteCallVideo.srcObject = null;
+            wallLocalStream = null; localCallVideo.srcObject = null; remoteCallVideo.srcObject = null; remoteCallAudio.srcObject = null;
             wallPendingIce = []; wallRemoteDescriptionReady = false; wallSignalCursor = 0;
-            wallCallId = null; wallCallRole = null; wallCallBusy = false;
+            wallCallId = null; wallCallRole = null; wallCallType = null; wallCallBusy = false;
+            callPanel.classList.remove('audio-only');
             incomingCallPanel.classList.add('space-hidden'); showCallPanel(false);
             if (wallToken) wallCallPollTimer = setInterval(checkIncomingVideoCall, 1800);
             document.getElementById('spaceCallMute').textContent = '🎙️ Mute';
@@ -2928,21 +2938,42 @@
             for (const candidate of queued) { try { await wallPeerConnection.addIceCandidate(candidate); } catch (error) { console.warn(error); } }
         };
         const prepareCallMedia = async () => {
-            if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera and microphone access requires HTTPS and a supported browser.');
-            wallLocalStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: { facingMode: 'user' } });
+            if (!navigator.mediaDevices?.getUserMedia) throw new Error('Microphone access requires HTTPS and a supported browser.');
+            const audioConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
+            const videoConstraints = wallCallType === 'video' ? { facingMode: 'user' } : false;
+            wallLocalStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: videoConstraints });
             localCallVideo.srcObject = wallLocalStream;
+            remoteCallVideo.muted = true;
+            callPanel.classList.toggle('audio-only', wallCallType === 'audio');
+            document.getElementById('spaceCallCamera').classList.toggle('space-hidden', wallCallType !== 'video');
             wallPeerConnection = new RTCPeerConnection({ iceServers: [
                 { urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }
             ] });
             wallLocalStream.getTracks().forEach(track => wallPeerConnection.addTrack(track, wallLocalStream));
-            wallPeerConnection.ontrack = event => { remoteCallVideo.srcObject = event.streams[0] || new MediaStream([event.track]); callStatusText.textContent = 'Connected'; };
+            const audioSender = wallPeerConnection.getSenders().find(sender => sender.track?.kind === 'audio');
+            if (audioSender?.getParameters && audioSender?.setParameters) {
+                try {
+                    const parameters = audioSender.getParameters();
+                    parameters.encodings = parameters.encodings?.length ? parameters.encodings : [{}];
+                    parameters.encodings[0].maxBitrate = 24000;
+                    if ('dtx' in parameters.encodings[0]) parameters.encodings[0].dtx = 'enabled';
+                    await audioSender.setParameters(parameters);
+                } catch (error) { console.debug('Using browser-default Opus audio settings.', error); }
+            }
+            wallPeerConnection.ontrack = event => {
+                const stream = event.streams[0] || new MediaStream([event.track]);
+                remoteCallAudio.srcObject = stream;
+                remoteCallVideo.srcObject = stream;
+                remoteCallAudio.play().catch(() => {});
+                callStatusText.textContent = 'Connected';
+            };
             wallPeerConnection.onicecandidate = event => {
                 if (event.candidate) sendCallSignal('ice', event.candidate.toJSON()).catch(error => { callStatusText.textContent = error.message; });
             };
             wallPeerConnection.onconnectionstatechange = () => {
                 const state = wallPeerConnection?.connectionState;
                 if (state === 'connected') callStatusText.textContent = 'Connected';
-                else if (state === 'connecting') callStatusText.textContent = 'Connecting video...';
+                else if (state === 'connecting') callStatusText.textContent = 'Connecting ' + (wallCallType === 'audio' ? 'voice...' : 'video...');
                 else if (state === 'failed') callStatusText.textContent = 'Could not connect. This network may require a TURN relay.';
                 else if (state === 'disconnected') callStatusText.textContent = 'Connection interrupted...';
             };
@@ -3005,25 +3036,28 @@
                 }
             }, 1100);
         };
-        const beginVideoCall = async () => {
+        const beginCall = async type => {
             if (!wallToken || wallCallId) return;
-            const button = document.getElementById('spaceStartCall'); button.disabled = true;
+            const buttons = [document.getElementById('spaceStartAudioCall'), document.getElementById('spaceStartVideoCall')];
+            buttons.forEach(button => button.disabled = true);
             try {
-                const result = await callRpc('start_video_call', {});
+                const result = await callRpc('start_video_call', { p_call_type: type });
                 if (!result.ok) throw new Error(result.error || 'Unable to start a call.');
-                wallCallId = result.call_id; wallCallRole = 'caller'; wallCallBusy = false;
-                callTitleText.textContent = 'Calling ' + (result.peer_name || 'your person');
+                wallCallId = result.call_id; wallCallRole = 'caller'; wallCallType = result.call_type || type; wallCallBusy = false;
+                callTitleText.textContent = (wallCallType === 'audio' ? 'Voice call with ' : 'Video call with ') + (result.peer_name || 'your person');
                 callStatusText.textContent = 'Waiting for them to answer...';
+                callPanel.classList.toggle('audio-only', wallCallType === 'audio');
                 showCallPanel(true); startCallStatusPolling();
-            } catch (error) { spaceWallStatus.textContent = error.message || 'Unable to start a video call.'; }
-            finally { button.disabled = false; }
+            } catch (error) { spaceWallStatus.textContent = error.message || 'Unable to start a call.'; }
+            finally { buttons.forEach(button => button.disabled = false); }
         };
         const checkIncomingVideoCall = async () => {
             if (!wallToken || wallCallId) return;
             try {
                 const result = await callRpc('get_video_call_status', {});
                 if (!result.ok || !result.call || result.call.role !== 'callee' || result.call.status !== 'ringing') return;
-                wallCallId = result.call.call_id; wallCallRole = 'callee';
+                wallCallId = result.call.call_id; wallCallRole = 'callee'; wallCallType = result.call.call_type || 'video';
+                document.getElementById('spaceIncomingCallHeading').textContent = wallCallType === 'audio' ? '☎️ Incoming voice call' : '📹 Incoming video call';
                 document.getElementById('spaceIncomingCallText').textContent = (result.call.peer_name || 'Someone') + ' is calling you.';
                 incomingCallPanel.classList.remove('space-hidden');
             } catch (error) { console.warn('Incoming call check failed', error); }
@@ -3034,8 +3068,11 @@
             try {
                 const result = await callRpc('respond_video_call', { p_call_id: wallCallId, p_accept: true });
                 if (!result.ok) throw new Error(result.error || 'This call is no longer available.');
-                incomingCallPanel.classList.add('space-hidden'); callTitleText.textContent = 'Video call';
-                callStatusText.textContent = 'Starting your camera and microphone...'; showCallPanel(true);
+                incomingCallPanel.classList.add('space-hidden');
+                callTitleText.textContent = wallCallType === 'audio' ? 'Voice call' : 'Video call';
+                callStatusText.textContent = wallCallType === 'audio' ? 'Starting your microphone...' : 'Starting your camera and microphone...';
+                callPanel.classList.toggle('audio-only', wallCallType === 'audio');
+                showCallPanel(true);
                 await prepareCallMedia(); startCallSignalPolling();
             } catch (error) {
                 callStatusText.textContent = error.message || 'Could not accept the call.';
@@ -3048,7 +3085,8 @@
             if (id && wallToken) { try { await callRpc('end_video_call', { p_call_id: id }); } catch (error) { console.warn(error); } }
             stopCallMedia();
         };
-        document.getElementById('spaceStartCall').addEventListener('click', beginVideoCall);
+        document.getElementById('spaceStartAudioCall').addEventListener('click', () => beginCall('audio'));
+        document.getElementById('spaceStartVideoCall').addEventListener('click', () => beginCall('video'));
         document.getElementById('spaceAcceptCall').addEventListener('click', acceptVideoCall);
         document.getElementById('spaceDeclineCall').addEventListener('click', async () => {
             if (wallCallId) { try { await callRpc('respond_video_call', { p_call_id: wallCallId, p_accept: false }); } catch (error) { console.warn(error); } }
@@ -3062,7 +3100,7 @@
             document.getElementById('spaceCallMute').textContent = track.enabled ? '🎙️ Mute' : '🔇 Unmute';
         });
         document.getElementById('spaceCallCamera').addEventListener('click', () => {
-            const track = wallLocalStream?.getVideoTracks()[0]; if (!track) return;
+            const track = wallLocalStream?.getVideoTracks()[0]; if (!track || wallCallType !== 'video') return;
             track.enabled = !track.enabled;
             document.getElementById('spaceCallCamera').textContent = track.enabled ? '📷 Camera off' : '📷 Camera on';
         });
