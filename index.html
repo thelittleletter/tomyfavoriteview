@@ -1648,6 +1648,105 @@
             body.site-space-open #ourSpace .space-composer textarea { min-height: 54px !important; }
         }
 
+    
+        /* FULL-SCREEN CALL EXPERIENCE ON PHONES */
+        @media (max-width: 700px) {
+            body.space-call-active { overflow: hidden; }
+            #spaceCallPanel.space-call-panel.is-fullscreen {
+                position: fixed;
+                inset: 0;
+                z-index: 9999;
+                display: flex;
+                flex-direction: column;
+                width: 100%;
+                height: 100vh;
+                height: 100dvh;
+                min-height: 0;
+                margin: 0;
+                padding: max(14px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
+                border: 0;
+                border-radius: 0;
+                background: #101218;
+                color: #fff;
+                overflow: hidden;
+            }
+            #spaceCallPanel.is-fullscreen .space-call-heading {
+                position: relative;
+                z-index: 2;
+                flex: 0 0 auto;
+                color: #fff;
+                padding: 4px 2px 12px;
+            }
+            #spaceCallPanel.is-fullscreen .space-call-heading p { color: rgba(255,255,255,.75); }
+            #spaceCallPanel.is-fullscreen .space-call-heading .space-link-button {
+                color: #fff;
+                border-color: rgba(255,255,255,.25);
+            }
+            #spaceCallPanel.is-fullscreen .space-call-videos {
+                position: absolute;
+                inset: 0;
+                display: block;
+                margin: 0;
+                background: #101218;
+            }
+            #spaceCallPanel.is-fullscreen .space-call-videos #spaceRemoteVideo {
+                width: 100%;
+                height: 100%;
+                max-height: none;
+                aspect-ratio: auto;
+                object-fit: cover;
+                border-radius: 0;
+                background: #101218;
+            }
+            #spaceCallPanel.is-fullscreen #spaceLocalVideo {
+                position: absolute;
+                z-index: 2;
+                top: calc(max(64px, env(safe-area-inset-top) + 54px));
+                right: 16px;
+                bottom: auto;
+                width: min(29vw, 118px);
+                max-height: 22vh;
+                aspect-ratio: 3/4;
+                object-fit: cover;
+                border: 2px solid rgba(255,255,255,.9);
+                border-radius: 13px;
+                box-shadow: 0 5px 18px rgba(0,0,0,.35);
+            }
+            #spaceCallPanel.is-fullscreen .space-call-controls {
+                position: relative;
+                z-index: 3;
+                display: flex;
+                flex: 0 0 auto;
+                flex-wrap: nowrap;
+                gap: 10px;
+                margin: auto 0 0;
+                padding: 16px 0 4px;
+                background: linear-gradient(transparent, rgba(16,18,24,.92) 28%);
+            }
+            #spaceCallPanel.is-fullscreen .space-call-controls button {
+                flex: 1 1 0;
+                min-width: 0;
+                min-height: 48px;
+                padding: 10px 8px;
+                font-size: 11px;
+                border-radius: 999px;
+            }
+            #spaceCallPanel.is-fullscreen .space-call-end { background: #c43f52; }
+            #spaceCallPanel.is-fullscreen.audio-only {
+                justify-content: space-between;
+                background: radial-gradient(circle at 50% 42%, #38313a, #101218 68%);
+            }
+            #spaceCallPanel.is-fullscreen.audio-only .space-call-heading {
+                text-align: center;
+                justify-content: center;
+                padding-top: 20vh;
+            }
+            #spaceCallPanel.is-fullscreen.audio-only .space-call-heading strong {
+                font: 400 26px 'Playfair Display', serif;
+            }
+            #spaceCallPanel.is-fullscreen.audio-only .space-call-heading p { margin-top: 12px; }
+        }
+
     </style>
 </head>
 
@@ -2738,7 +2837,7 @@
         let wallPinSetupToken = null;
         let workspaceGateEnabled = false;
         let wallIdleLockTimer = null;
-        const WALL_IDLE_LOCK_MS = 5 * 60 * 1000;
+        const WALL_IDLE_LOCK_MS = 15 * 60 * 1000;
         let wallUser = null;
         let wallCurrentUserId = null;
         let wallPollTimer = null;
@@ -2910,8 +3009,12 @@
         const callStatusText = document.getElementById('spaceCallStatus');
         const callTitleText = document.getElementById('spaceCallTitle');
         const callRpc = (name, args) => callWallRpc(name, { p_token: wallToken, ...args });
-        const showCallPanel = visible => callPanel.classList.toggle('space-hidden', !visible);
-        const stopCallMedia = () => {
+        const showCallPanel = visible => {
+            callPanel.classList.toggle('space-hidden', !visible);
+            callPanel.classList.toggle('is-fullscreen', visible && window.matchMedia('(max-width: 700px)').matches);
+            document.body.classList.toggle('space-call-active', visible && window.matchMedia('(max-width: 700px)').matches);
+        };
+        const stopCallMedia = (resumeIdle = true) => {
             if (wallCallPollTimer) clearInterval(wallCallPollTimer);
             if (wallSignalPollTimer) clearInterval(wallSignalPollTimer);
             wallCallPollTimer = null; wallSignalPollTimer = null;
@@ -2926,6 +3029,7 @@
             if (wallToken) wallCallPollTimer = setInterval(checkIncomingVideoCall, 1800);
             document.getElementById('spaceCallMute').textContent = '🎙️ Mute';
             document.getElementById('spaceCallCamera').textContent = '📷 Camera off';
+            if (resumeIdle) resetWallIdleTimer();
         };
         const sendCallSignal = async (type, payload) => {
             if (!wallCallId || !wallToken) return;
@@ -3108,8 +3212,10 @@
         function resetWallIdleTimer() {
             if (!wallToken) return;
             if (wallIdleLockTimer) clearTimeout(wallIdleLockTimer);
+            wallIdleLockTimer = null;
+            if (wallCallId) return;
             wallIdleLockTimer = setTimeout(() => {
-                if (wallToken) logoutWall('Locked after five minutes of inactivity. Unlock to continue.');
+                if (wallToken && !wallCallId) logoutWall('Locked after fifteen minutes of inactivity. Unlock to continue.');
             }, WALL_IDLE_LOCK_MS);
         }
 
@@ -4011,7 +4117,7 @@
             if (wallIdleLockTimer) clearTimeout(wallIdleLockTimer);
             wallIdleLockTimer = null;
             if (wallCallId) { try { await callRpc('end_video_call', { p_call_id: wallCallId }); } catch (error) { /* clean up local media anyway */ } }
-            stopCallMedia();
+            stopCallMedia(false);
             if (wallCallPollTimer) clearInterval(wallCallPollTimer);
             wallCallPollTimer = null;
             const tokenToRevoke = wallToken;
