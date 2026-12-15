@@ -3272,10 +3272,11 @@
         }
 
         function renderWallMessages(messages, forceBottom = false) {
-            const currentVideo = spaceMessages.querySelector('video[data-message-id]');
-            const preservedVideo = currentVideo ? { id: currentVideo.dataset.messageId, time: currentVideo.currentTime } : null;
-            // Do not replace a video element while it is actively playing; this keeps playback uninterrupted during 10-second chat polling.
-            if (currentVideo && !currentVideo.paused && !forceBottom) return;
+            // Keep existing video DOM nodes across message refreshes so playback is never reset by chat polling.
+            const existingVideos = new Map(
+                Array.from(spaceMessages.querySelectorAll('video[data-message-id]'))
+                    .map(video => [video.dataset.messageId, video])
+            );
             const previousScrollTop = spaceMessages.scrollTop;
             const wasNearBottom = spaceMessages.scrollHeight - spaceMessages.scrollTop - spaceMessages.clientHeight < 70;
             spaceMessages.replaceChildren();
@@ -3417,26 +3418,32 @@
                     card.appendChild(body);
                 }
                 if (message.body === 'Video') {
-                    const video = document.createElement('video');
-                    video.className = 'space-message-video';
-                    video.controls = true;
-                    video.playsInline = true;
-                    video.preload = 'metadata';
-                    video.dataset.messageId = String(message.id);
-                    const videoStatus = document.createElement('p');
-                    videoStatus.className = 'space-video-loading';
-                    videoStatus.textContent = 'Loading video…';
-                    card.append(video, videoStatus);
-                    loadWallVideo(message.id).then(url => {
-                        if (!video.isConnected) return;
-                        if (url) {
-                            video.src = url;
-                            video.load();
-                            videoStatus.remove();
-                        } else {
-                            videoStatus.textContent = 'Unable to load this video. Please refresh the chat.';
-                        }
-                    });
+                    const existingVideo = existingVideos.get(String(message.id));
+                    if (existingVideo) {
+                        // Reuse the same media element and stream; do not reset currentTime or call load().
+                        card.appendChild(existingVideo);
+                    } else {
+                        const video = document.createElement('video');
+                        video.className = 'space-message-video';
+                        video.controls = true;
+                        video.playsInline = true;
+                        video.preload = 'metadata';
+                        video.dataset.messageId = String(message.id);
+                        const videoStatus = document.createElement('p');
+                        videoStatus.className = 'space-video-loading';
+                        videoStatus.textContent = 'Loading video…';
+                        card.append(video, videoStatus);
+                        loadWallVideo(message.id).then(url => {
+                            if (!video.isConnected) return;
+                            if (url) {
+                                video.src = url;
+                                video.load();
+                                videoStatus.remove();
+                            } else {
+                                videoStatus.textContent = 'Unable to load this video. Please refresh the chat.';
+                            }
+                        });
+                    }
                     if (message.attachment_caption) {
                         const caption = document.createElement('p');
                         caption.className = 'space-message-body';
@@ -3487,14 +3494,6 @@
 
                 spaceMessages.appendChild(card);
             });
-            if (preservedVideo && preservedVideo.time > 0) {
-                const restoredVideo = spaceMessages.querySelector('video[data-message-id="' + preservedVideo.id + '"]');
-                if (restoredVideo) {
-                    const restorePosition = () => { try { restoredVideo.currentTime = preservedVideo.time; } catch (error) { /* metadata may not be ready */ } };
-                    if (restoredVideo.readyState >= 1) restorePosition();
-                    else restoredVideo.addEventListener('loadedmetadata', restorePosition, { once: true });
-                }
-            }
             if (forceBottom || wasNearBottom) spaceMessages.scrollTop = spaceMessages.scrollHeight;
             else spaceMessages.scrollTop = previousScrollTop;
             updateSpaceScrollButton();
