@@ -3130,7 +3130,7 @@
         remoteCallVideo.addEventListener('enterpictureinpicture', () => { callPipButton.textContent = '▣ Exit PiP'; });
         remoteCallVideo.addEventListener('leavepictureinpicture', () => { callPipButton.textContent = '▣ Picture-in-Picture'; });
         document.addEventListener('fullscreenchange', updateCallPipButton);
-        const stopCallMedia = (resumeIdle = true) => {
+        const stopCallMedia = async (resumeIdle = true) => {
             if (wallCallPollTimer) clearInterval(wallCallPollTimer);
             if (wallSignalPollTimer) clearInterval(wallSignalPollTimer);
             if (wallCallDurationTimer) clearInterval(wallCallDurationTimer);
