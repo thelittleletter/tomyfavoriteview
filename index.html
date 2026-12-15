@@ -3023,6 +3023,7 @@
 
         // Private one-to-one WebRTC calling, authenticated by the existing wall session token.
         let wallCallId = null, wallCallRole = null, wallCallType = null, wallPeerConnection = null, wallLocalStream = null;
+        let wallIceRestartTimer = null, wallIceRestartAttempts = 0, wallIceRestartBusy = false;
         let wallCallPollTimer = null, wallSignalPollTimer = null, wallSignalCursor = 0, wallCallBusy = false;
         let wallPendingIce = [], wallRemoteDescriptionReady = false;
         let wallCallStartedAt = 0, wallCallDurationTimer = null, wallCallStatsTimer = null;
@@ -3137,6 +3138,8 @@
             if (wallCallStatsTimer) clearInterval(wallCallStatsTimer);
             wallCallPollTimer = null; wallSignalPollTimer = null; wallCallDurationTimer = null; wallCallStatsTimer = null;
             wallCallStartedAt = 0; wallCallLastStats = null;
+            if (wallIceRestartTimer) clearTimeout(wallIceRestartTimer);
+            wallIceRestartTimer = null; wallIceRestartAttempts = 0; wallIceRestartBusy = false;
             callDurationText.textContent = '00:00'; callQualityText.textContent = 'Not connected';
             if (document.pictureInPictureElement === remoteCallVideo && document.exitPictureInPicture) {
                 try { await document.exitPictureInPicture(); } catch (_) {}
@@ -3211,12 +3214,37 @@
             wallPeerConnection.onconnectionstatechange = () => {
                 const state = wallPeerConnection?.connectionState;
                 if (state === 'connected') {
+                    if (wallIceRestartTimer) clearTimeout(wallIceRestartTimer);
+                    wallIceRestartTimer = null;
+                    wallIceRestartAttempts = 0;
+                    wallIceRestartBusy = false;
                     callStatusText.textContent = 'Connected';
                     if (!wallCallStartedAt) startCallClock();
                     startCallQualityMonitor();
-                } else if (state === 'connecting') callStatusText.textContent = 'Connecting ' + (wallCallType === 'audio' ? 'voice...' : 'video...');
-                else if (state === 'failed') callStatusText.textContent = 'Could not connect. This network may require a TURN relay.';
-                else if (state === 'disconnected') callStatusText.textContent = 'Connection interrupted...';
+                } else if (state === 'connecting') {
+                    callStatusText.textContent = 'Reconnecting ' + (wallCallType === 'audio' ? 'voice...' : 'video...');
+                } else if (state === 'failed' || state === 'disconnected') {
+                    callStatusText.textContent = 'Connection interrupted. Trying to reconnect...';
+                    if (wallCallRole === 'caller' && wallCallId && wallPeerConnection && !wallIceRestartTimer && wallIceRestartAttempts < 2) {
+                        wallIceRestartTimer = setTimeout(async () => {
+                            wallIceRestartTimer = null;
+                            if (!wallPeerConnection || !wallCallId || wallPeerConnection.connectionState === 'connected' || wallIceRestartBusy) return;
+                            wallIceRestartBusy = true;
+                            wallIceRestartAttempts += 1;
+                            try {
+                                const restartOffer = await wallPeerConnection.createOffer({ iceRestart: true });
+                                await wallPeerConnection.setLocalDescription(restartOffer);
+                                await sendCallSignal('offer', wallPeerConnection.localDescription.toJSON());
+                                callStatusText.textContent = 'Reconnecting... (' + wallIceRestartAttempts + '/2)';
+                            } catch (error) {
+                                callStatusText.textContent = 'Reconnect attempt failed. Checking the connection...';
+                                wallIceRestartBusy = false;
+                            }
+                        }, state === 'failed' ? 500 : 3500);
+                    } else if (wallIceRestartAttempts >= 2 && wallCallRole === 'caller') {
+                        callStatusText.textContent = 'Still unable to reconnect. A TURN relay may be needed on this network.';
+                    }
+                }
             };
         };
         const processCallSignals = async () => {
@@ -3225,14 +3253,14 @@
             if (!result.ok) throw new Error(result.error || 'Unable to check call updates.');
             for (const signal of (result.signals || [])) {
                 wallSignalCursor = Math.max(wallSignalCursor, Number(signal.id || 0));
-                if (signal.type === 'offer' && wallCallRole === 'callee' && !wallPeerConnection.remoteDescription) {
+                if (signal.type === 'offer' && wallCallRole === 'callee') {
                     await wallPeerConnection.setRemoteDescription(new RTCSessionDescription(signal.payload));
                     wallRemoteDescriptionReady = true; await flushCallIce();
                     const answer = await wallPeerConnection.createAnswer();
                     await wallPeerConnection.setLocalDescription(answer);
                     await sendCallSignal('answer', wallPeerConnection.localDescription.toJSON());
                     callStatusText.textContent = 'Calling...';
-                } else if (signal.type === 'answer' && wallCallRole === 'caller' && !wallPeerConnection.remoteDescription) {
+                } else if (signal.type === 'answer' && wallCallRole === 'caller' && (!wallPeerConnection.remoteDescription || wallPeerConnection.signalingState === 'have-local-offer')) {
                     await wallPeerConnection.setRemoteDescription(new RTCSessionDescription(signal.payload));
                     wallRemoteDescriptionReady = true; await flushCallIce();
                 } else if (signal.type === 'ice') {
