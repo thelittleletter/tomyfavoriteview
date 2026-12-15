@@ -2284,6 +2284,7 @@
                         <button type="button" class="secondary-button" id="spaceCallMute">🎙️ Mute</button>
                         <button type="button" class="secondary-button" id="spaceCallCamera">📷 Camera off</button>
                         <button type="button" class="secondary-button space-hidden" id="spaceCallSwitchCamera">🔄 Switch camera</button>
+                        <button type="button" class="secondary-button space-hidden" id="spaceCallPip" title="Keep the video call in a floating window">▣ Picture-in-Picture</button>
                         <button type="button" class="space-call-end" id="spaceCallEnd">End call</button>
                     </div>
                 </section>
@@ -3101,6 +3102,34 @@
             callPanel.classList.toggle('is-fullscreen', visible && window.matchMedia('(max-width: 700px)').matches);
             document.body.classList.toggle('space-call-active', visible && window.matchMedia('(max-width: 700px)').matches);
         };
+        const callPipButton = document.getElementById('spaceCallPip');
+        const updateCallPipButton = () => {
+            const supported = Boolean(document.pictureInPictureEnabled && remoteCallVideo?.requestPictureInPicture);
+            callPipButton.classList.toggle('space-hidden', wallCallType !== 'video');
+            callPipButton.disabled = !supported || !remoteCallVideo.srcObject;
+            callPipButton.title = supported ? 'Keep the video call in a floating window' : 'Picture-in-Picture is not supported by this browser';
+        };
+        callPipButton.addEventListener('click', async () => {
+            if (!document.pictureInPictureEnabled || !remoteCallVideo?.requestPictureInPicture) {
+                callStatusText.textContent = 'Picture-in-Picture is not supported in this browser.';
+                return;
+            }
+            try {
+                if (document.pictureInPictureElement === remoteCallVideo) {
+                    await document.exitPictureInPicture();
+                } else if (remoteCallVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+                    await remoteCallVideo.requestPictureInPicture();
+                } else {
+                    callStatusText.textContent = 'Waiting for the other camera video before opening PiP.';
+                }
+            } catch (error) {
+                callStatusText.textContent = 'Could not open Picture-in-Picture. Your browser may not allow it here.';
+            }
+        });
+        remoteCallVideo.addEventListener('loadedmetadata', updateCallPipButton);
+        remoteCallVideo.addEventListener('enterpictureinpicture', () => { callPipButton.textContent = '▣ Exit PiP'; });
+        remoteCallVideo.addEventListener('leavepictureinpicture', () => { callPipButton.textContent = '▣ Picture-in-Picture'; });
+        document.addEventListener('fullscreenchange', updateCallPipButton);
         const stopCallMedia = (resumeIdle = true) => {
             if (wallCallPollTimer) clearInterval(wallCallPollTimer);
             if (wallSignalPollTimer) clearInterval(wallSignalPollTimer);
@@ -3109,6 +3138,9 @@
             wallCallPollTimer = null; wallSignalPollTimer = null; wallCallDurationTimer = null; wallCallStatsTimer = null;
             wallCallStartedAt = 0; wallCallLastStats = null;
             callDurationText.textContent = '00:00'; callQualityText.textContent = 'Not connected';
+            if (document.pictureInPictureElement === remoteCallVideo && document.exitPictureInPicture) {
+                try { await document.exitPictureInPicture(); } catch (_) {}
+            }
             if (wallPeerConnection) wallPeerConnection.close();
             wallPeerConnection = null;
             if (wallLocalStream) wallLocalStream.getTracks().forEach(track => track.stop());
@@ -3122,6 +3154,8 @@
             document.getElementById('spaceCallMute').textContent = '🎙️ Mute';
             document.getElementById('spaceCallCamera').textContent = '📷 Camera off';
             document.getElementById('spaceCallSwitchCamera').classList.add('space-hidden');
+            callPipButton.classList.add('space-hidden');
+            callPipButton.textContent = '▣ Picture-in-Picture';
             callHeartLayer.replaceChildren();
             if (resumeIdle) resetWallIdleTimer();
         };
@@ -3147,6 +3181,7 @@
             document.getElementById('spaceCallReactions').classList.toggle('space-hidden', wallCallType !== 'video');
             document.getElementById('spaceCallCamera').classList.toggle('space-hidden', wallCallType !== 'video');
             document.getElementById('spaceCallSwitchCamera').classList.toggle('space-hidden', wallCallType !== 'video');
+            updateCallPipButton();
             wallPeerConnection = new RTCPeerConnection({ iceServers: [
                 { urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }
             ] });
