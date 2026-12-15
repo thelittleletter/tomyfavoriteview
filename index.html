@@ -956,13 +956,9 @@
         #spaceWallPanel.space-night-mode .space-call-panel .space-call-meta { color:#c5bdc9; }
         .space-call-videos { position:relative; display:grid; grid-template-columns:1fr; gap:8px; margin-top:12px; }
         .space-call-videos video { display:block; width:100%; max-height:55vh; aspect-ratio:16/9; object-fit:cover; background:#20232c; border-radius:12px; }
-        /* Keep both camera previews in their natural, non-mirrored orientation. */
-        #spaceLocalVideo, #spaceRemoteVideo { transform: none !important; -webkit-transform: none !important; }
-        /* Mirror both participants' displayed camera views. */
-        #spaceLocalVideo, #spaceRemoteVideo {
-            transform: scaleX(-1) !important;
-            -webkit-transform: scaleX(-1) !important;
-        }
+        /* Keep the remote participant unmirrored; mirror only the local selfie preview. */
+        #spaceRemoteVideo { transform: none !important; -webkit-transform: none !important; }
+        #spaceLocalVideo { transform: scaleX(-1) !important; -webkit-transform: scaleX(-1) !important; }
         .space-call-panel.audio-only .space-call-videos { display:none; }
         .space-call-panel.audio-only #spaceCallCamera { display:none; }
         .space-call-mode-buttons { display:flex; flex-wrap:wrap; align-items:center; gap:7px; }
@@ -1033,6 +1029,39 @@
             .space-message-time-tools { gap:4px; }
             .space-message-time-tools .space-message-time { font-size:9px; }
         }
+
+
+        /* CALL ERROR DIALOG */
+        .app-error-overlay {
+            position:fixed; inset:0; z-index:100000; display:none;
+            align-items:center; justify-content:center; padding:20px;
+            background:rgba(40,30,30,.42); backdrop-filter:blur(4px);
+        }
+        .app-error-overlay.visible { display:flex; }
+        .app-error-dialog {
+            width:min(100%,380px); padding:26px 22px; text-align:center;
+            border:1px solid #eee0da; border-radius:16px; background:#fffdf9;
+            box-shadow:0 18px 55px rgba(40,25,25,.2);
+        }
+        .app-error-dialog h2 { margin:0 0 10px; color:var(--dark-rose); font:400 24px 'Playfair Display',serif; }
+        .app-error-dialog p { margin:0 0 20px; color:var(--ink); font:13px/1.7 'DM Sans',sans-serif; overflow-wrap:anywhere; }
+        .app-error-actions { display:flex; justify-content:center; flex-wrap:wrap; gap:10px; }
+        .app-error-actions button { min-width:105px; }
+        /* Full-screen call controls can be toggled with a tap on the video. */
+        #spaceCallPanel.is-fullscreen.controls-hidden .space-call-controls,
+        #spaceCallPanel.is-fullscreen.controls-hidden .space-call-reactions,
+        #spaceCallPanel.is-fullscreen.controls-hidden .space-call-heading button {
+            opacity:0; visibility:hidden; pointer-events:none;
+        }
+        #spaceCallPanel.is-fullscreen .space-call-controls,
+        #spaceCallPanel.is-fullscreen .space-call-reactions,
+        #spaceCallPanel.is-fullscreen .space-call-heading button {
+            transition:opacity .2s ease, visibility .2s ease;
+        }
+        #spaceCallPanel.is-fullscreen .space-call-videos { cursor:pointer; touch-action:manipulation; }
+        /* The remote participant must never be mirrored, including in native PiP. */
+        #spaceRemoteVideo { transform:none !important; -webkit-transform:none !important; }
+        #spaceLocalVideo { transform:scaleX(-1) !important; -webkit-transform:scaleX(-1) !important; }
 
         /* MOBILE RESPONSIVENESS */
 
@@ -2927,6 +2956,46 @@
             try { localStorage.setItem('ourLittleSpaceTheme', isNight ? 'night' : 'day'); }
             catch (error) { /* Theme still works for this visit if storage is unavailable. */ }
         });
+        // Reusable, accessible error popup for login, chat, calls, and connection failures.
+        let appErrorRetryAction = null;
+        let appErrorLastShownAt = 0;
+        function showAppError(message, retryAction = null) {
+            const now = Date.now();
+            if (now - appErrorLastShownAt < 900) return;
+            appErrorLastShownAt = now;
+            let overlay = document.getElementById('appErrorOverlay');
+            if (!overlay) {
+                overlay = document.createElement('div');
+                overlay.id = 'appErrorOverlay';
+                overlay.className = 'app-error-overlay';
+                overlay.setAttribute('role', 'alertdialog');
+                overlay.setAttribute('aria-modal', 'true');
+                overlay.setAttribute('aria-labelledby', 'appErrorTitle');
+                overlay.innerHTML = '<div class="app-error-dialog"><h2 id="appErrorTitle">Something went wrong</h2><p id="appErrorMessage"></p><div class="app-error-actions"><button type="button" class="secondary-button" id="appErrorDismiss">Dismiss</button><button type="button" class="primary-button" id="appErrorRetry">Try again</button></div></div>';
+                document.body.appendChild(overlay);
+                document.getElementById('appErrorDismiss').addEventListener('click', () => overlay.classList.remove('visible'));
+                document.getElementById('appErrorRetry').addEventListener('click', async () => {
+                    const retry = appErrorRetryAction;
+                    overlay.classList.remove('visible');
+                    if (typeof retry === 'function') {
+                        try { await retry(); } catch (error) { showAppError(error?.message || 'The action could not be completed.'); }
+                    }
+                });
+            }
+            document.getElementById('appErrorMessage').textContent = String(message || 'Please check your connection and try again.');
+            appErrorRetryAction = typeof retryAction === 'function' ? retryAction : null;
+            document.getElementById('appErrorRetry').style.display = appErrorRetryAction ? '' : 'none';
+            overlay.classList.add('visible');
+            document.getElementById('appErrorDismiss').focus();
+        }
+        window.addEventListener('unhandledrejection', event => {
+            const reason = event.reason;
+            showAppError(reason?.message || 'A background request failed. Please check your connection.');
+        });
+        window.addEventListener('error', event => {
+            if (event.message) showAppError('A page error occurred. Please refresh and try again.');
+        });
+
         const spaceGateForm = document.getElementById('spaceGateForm');
         const spaceGateSetupForm = document.getElementById('spaceGateSetupForm');
         const spaceLoginForm = document.getElementById('spaceLoginForm');
@@ -3017,6 +3086,7 @@
                 } else throw new Error('The login response was incomplete. Please try again.');
             } catch (error) {
                 spaceGateStatus.textContent = error.message || 'Unable to sign in. Please try again.';
+                showAppError(spaceGateStatus.textContent, () => spaceGateForm.requestSubmit());
             } finally {
                 spaceGateButton.disabled = false;
                 spaceGateButton.textContent = 'Continue ♡';
@@ -3041,6 +3111,7 @@
                 enterWall(result.token, result.name || 'Member');
             } catch (error) {
                 spaceSetupStatus.textContent = error.message || 'Unable to save your PIN. Please try again.';
+                showAppError(spaceSetupStatus.textContent, () => spaceSetupForm.requestSubmit());
             } finally {
                 spaceSetupButton.disabled = false;
                 spaceSetupButton.textContent = 'Save my PIN ♡';
@@ -3132,6 +3203,7 @@
         const setCallFullscreen = enabled => {
             const active = Boolean(enabled);
             callPanel.classList.toggle('is-fullscreen', active);
+            callPanel.classList.remove('controls-hidden');
             document.body.classList.toggle('space-call-active', active);
             callFullscreenButton.textContent = active ? '⤢ Exit full screen' : '⛶ Full screen';
             callFullscreenButton.setAttribute('aria-pressed', String(active));
@@ -3140,6 +3212,20 @@
         callFullscreenButton.addEventListener('click', () => {
             setCallFullscreen(!callPanel.classList.contains('is-fullscreen'));
         });
+        const callVideoSurface = callPanel.querySelector('.space-call-videos');
+        if (callVideoSurface) {
+            callVideoSurface.addEventListener('click', () => {
+                if (!callPanel.classList.contains('is-fullscreen')) return;
+                callPanel.classList.toggle('controls-hidden');
+            });
+        }
+        callPanel.addEventListener('click', event => {
+            if (!callPanel.classList.contains('is-fullscreen') || event.target.closest('button')) return;
+            if (!event.target.closest('.space-call-videos')) callPanel.classList.remove('controls-hidden');
+        });
+        callPanel.addEventListener('pointermove', () => {
+            if (callPanel.classList.contains('is-fullscreen')) callPanel.classList.remove('controls-hidden');
+        }, { passive:true });
         const callPipButton = document.getElementById('spaceCallPip');
         const updateCallPipButton = () => {
             const supported = Boolean(document.pictureInPictureEnabled && remoteCallVideo?.requestPictureInPicture);
@@ -3162,10 +3248,14 @@
                 }
             } catch (error) {
                 callStatusText.textContent = 'Could not open Picture-in-Picture. Your browser may not allow it here.';
+                showAppError(callStatusText.textContent);
             }
         });
         remoteCallVideo.addEventListener('loadedmetadata', updateCallPipButton);
-        remoteCallVideo.addEventListener('enterpictureinpicture', () => { callPipButton.textContent = '▣ Exit PiP'; });
+        remoteCallVideo.addEventListener('enterpictureinpicture', () => {
+            callPipButton.textContent = '▣ Exit PiP';
+            callPanel.classList.remove('controls-hidden');
+        });
         remoteCallVideo.addEventListener('leavepictureinpicture', () => { callPipButton.textContent = '▣ Picture-in-Picture'; });
         document.addEventListener('fullscreenchange', updateCallPipButton);
         const stopCallMedia = async (resumeIdle = true) => {
@@ -3262,6 +3352,7 @@
                     callStatusText.textContent = 'Reconnecting ' + (wallCallType === 'audio' ? 'voice...' : 'video...');
                 } else if (state === 'failed' || state === 'disconnected') {
                     callStatusText.textContent = 'Connection interrupted. Trying to reconnect...';
+                    if (state === 'failed') showAppError('The call connection was interrupted. The site will attempt to reconnect automatically.');
                     if (wallCallRole === 'caller' && wallCallId && wallPeerConnection && !wallIceRestartTimer && wallIceRestartAttempts < 2) {
                         wallIceRestartTimer = setTimeout(async () => {
                             wallIceRestartTimer = null;
@@ -3275,6 +3366,7 @@
                                 callStatusText.textContent = 'Reconnecting... (' + wallIceRestartAttempts + '/2)';
                             } catch (error) {
                                 callStatusText.textContent = 'Reconnect attempt failed. Checking the connection...';
+                                showAppError(callStatusText.textContent);
                                 wallIceRestartBusy = false;
                             }
                         }, state === 'failed' ? 500 : 3500);
@@ -3335,6 +3427,7 @@
                     }
                 } catch (error) {
                     callStatusText.textContent = error.message || 'Call status check failed.';
+                    showAppError(callStatusText.textContent);
                     if (wallCallRole === 'caller' && wallCallBusy && !wallPeerConnection) {
                         try { await callRpc('end_video_call', { p_call_id: wallCallId }); } catch (_) {}
                         stopCallMedia();
@@ -3369,6 +3462,7 @@
                 const message = error?.message || 'Unable to start a call. Please try again.';
                 spaceWallStatus.textContent = message;
                 callStatusText.textContent = message;
+                showAppError(message, () => beginCall(type));
                 console.error('Unable to start call:', error);
             } finally { buttons.forEach(button => button.disabled = false); }
         };
@@ -3391,6 +3485,7 @@
                     const message = error?.message || 'The call could not start. Please try again.';
                     spaceWallStatus.textContent = message;
                     callStatusText.textContent = message;
+                    showAppError(message, () => beginCall(button.id === 'spaceStartVideoCall' ? 'video' : 'audio'));
                     console.error('Call button failed:', error);
                 } finally {
                     button.disabled = false;
@@ -3422,6 +3517,7 @@
                 await prepareCallMedia(); startCallSignalPolling();
             } catch (error) {
                 callStatusText.textContent = error.message || 'Could not accept the call.';
+                showAppError(callStatusText.textContent, () => acceptVideoCall());
                 if (wallCallId) { try { await callRpc('end_video_call', { p_call_id: wallCallId }); } catch (_) {} }
                 stopCallMedia();
             } finally { button.disabled = false; }
@@ -3470,6 +3566,7 @@
                 document.getElementById('spaceCallCamera').textContent = '📷 Camera off';
             } catch (error) {
                 callStatusText.textContent = error.name === 'OverconstrainedError' ? 'The other camera is unavailable.' : (error.message || 'Unable to switch camera.');
+                showAppError(callStatusText.textContent);
             } finally { button.disabled = false; }
         });
         document.getElementById('spaceCallReactions').addEventListener('click', event => {
@@ -4200,6 +4297,7 @@
                     await loadWallMessages();
                 } catch (error) {
                     spaceWallStatus.textContent = error.message || 'Unable to edit this message.';
+                    showAppError(spaceWallStatus.textContent);
                     save.disabled = false;
                     cancel.disabled = false;
                     save.textContent = 'Save';
@@ -4228,6 +4326,7 @@
                 await loadWallMessages();
             } catch (error) {
                 spaceWallStatus.textContent = error.message || 'Unable to delete this message.';
+                showAppError(spaceWallStatus.textContent);
             }
         }
 
@@ -4252,6 +4351,7 @@
                 await loadWallMessages();
             } catch (error) {
                 spaceWallStatus.textContent = error.message || 'Unable to clear the conversation.';
+                showAppError(spaceWallStatus.textContent);
             } finally {
                 clearButton.disabled = false;
                 clearButton.textContent = 'Clear conversation';
@@ -4410,6 +4510,7 @@
                 await loadWallMessages({ forceBottom: true });
             } catch (error) {
                 spaceWallStatus.textContent = error.message || 'Unable to send your message.';
+                showAppError(spaceWallStatus.textContent, () => spaceMessageForm.requestSubmit());
             } finally {
                 spaceSendButton.disabled = false;
                 spaceSendButton.innerHTML = '&#10148;';
