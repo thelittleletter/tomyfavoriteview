@@ -2521,26 +2521,6 @@
     <!-- JAVASCRIPT -->
 
     <script>
-        // Register call-button taps before the rest of the page initializes.
-        // This keeps the controls responsive even if another chat feature throws during setup.
-        document.addEventListener('click', async event => {
-            const button = event.target.closest('#spaceStartVideoCall, #spaceStartAudioCall');
-            if (!button) return;
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            const status = document.getElementById('spaceWallStatus');
-            button.disabled = true;
-            if (status) status.textContent = button.id === 'spaceStartVideoCall' ? 'Opening video call…' : 'Opening voice call…';
-            try {
-                if (typeof beginCall !== 'function') throw new Error('The call feature did not finish loading. Please refresh the page.');
-                await beginCall(button.id === 'spaceStartVideoCall' ? 'video' : 'audio');
-            } catch (error) {
-                if (status) status.textContent = error?.message || 'The call could not start. Please refresh and try again.';
-                console.error('Call button failed:', error);
-            } finally {
-                button.disabled = false;
-            }
-        }, true);
         /* ELEMENT REFERENCES */
 
         const music = document.getElementById('backgroundMusic');
@@ -3392,6 +3372,31 @@
                 console.error('Unable to start call:', error);
             } finally { buttons.forEach(button => button.disabled = false); }
         };
+        // Bind call buttons only after beginCall is initialized. This avoids
+        // relying on a document-level capture handler intercepting every click.
+        const videoCallButton = document.getElementById('spaceStartVideoCall');
+        const audioCallButton = document.getElementById('spaceStartAudioCall');
+        [videoCallButton, audioCallButton].forEach(button => {
+            if (!button) return;
+            button.addEventListener('click', async event => {
+                event.preventDefault();
+                if (button.disabled) return;
+                button.disabled = true;
+                spaceWallStatus.textContent = button.id === 'spaceStartVideoCall'
+                    ? 'Opening video call…'
+                    : 'Opening voice call…';
+                try {
+                    await beginCall(button.id === 'spaceStartVideoCall' ? 'video' : 'audio');
+                } catch (error) {
+                    const message = error?.message || 'The call could not start. Please try again.';
+                    spaceWallStatus.textContent = message;
+                    callStatusText.textContent = message;
+                    console.error('Call button failed:', error);
+                } finally {
+                    button.disabled = false;
+                }
+            });
+        });
         const checkIncomingVideoCall = async () => {
             if (!wallToken || wallCallId) return;
             try {
