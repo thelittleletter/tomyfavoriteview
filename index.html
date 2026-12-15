@@ -1824,7 +1824,7 @@
         /* iOS Safari interaction and scrolling compatibility */
         @supports (-webkit-touch-callout: none) {
             html, body { -webkit-text-size-adjust: 100%; }
-            input, textarea, select, button { font-size: max(16px, 1em); }
+            input:not([type="checkbox"]):not([type="radio"]), textarea, select { font-size: 16px; }
             .space-messages,
             .space-emoji-grid,
             .space-more-menu,
