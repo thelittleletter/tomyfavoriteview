@@ -3343,19 +3343,34 @@
             }, 1100);
         };
         const beginCall = async type => {
-            if (!wallToken || wallCallId) return;
+            if (!wallToken) {
+                spaceWallStatus.textContent = 'Your private chat session is not ready. Please sign in again, then try the call.';
+                return;
+            }
+            if (wallCallId) {
+                spaceWallStatus.textContent = 'There is already an incoming or active call. Please answer or end that call first.';
+                return;
+            }
             const buttons = [document.getElementById('spaceStartAudioCall'), document.getElementById('spaceStartVideoCall')];
             buttons.forEach(button => button.disabled = true);
+            spaceWallStatus.textContent = type === 'video' ? 'Starting video call…' : 'Starting voice call…';
             try {
                 const result = await callRpc('start_video_call', { p_call_type: type });
-                if (!result.ok) throw new Error(result.error || 'Unable to start a call.');
+                if (!result || !result.ok) throw new Error(result?.error || 'The server could not start the call. Please try again.');
+                if (!result.call_id) throw new Error('The call was created without a call ID. Please refresh the page and try again.');
                 wallCallId = result.call_id; wallCallRole = 'caller'; wallCallType = result.call_type || type; wallCallBusy = false;
                 callTitleText.textContent = (wallCallType === 'audio' ? 'Voice call with ' : 'Video call with ') + (result.peer_name || 'your person');
                 callStatusText.textContent = 'Waiting for them to answer...';
                 callPanel.classList.toggle('audio-only', wallCallType === 'audio');
-                showCallPanel(true); startCallStatusPolling();
-            } catch (error) { spaceWallStatus.textContent = error.message || 'Unable to start a call.'; }
-            finally { buttons.forEach(button => button.disabled = false); }
+                showCallPanel(true);
+                spaceWallStatus.textContent = '';
+                startCallStatusPolling();
+            } catch (error) {
+                const message = error?.message || 'Unable to start a call. Please try again.';
+                spaceWallStatus.textContent = message;
+                callStatusText.textContent = message;
+                console.error('Unable to start call:', error);
+            } finally { buttons.forEach(button => button.disabled = false); }
         };
         const checkIncomingVideoCall = async () => {
             if (!wallToken || wallCallId) return;
