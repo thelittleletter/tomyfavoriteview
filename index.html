@@ -958,6 +958,10 @@
         .space-call-videos video { display:block; width:100%; max-height:55vh; aspect-ratio:16/9; object-fit:cover; background:#20232c; border-radius:12px; }
         /* Keep both camera previews in their natural, non-mirrored orientation. */
         #spaceLocalVideo, #spaceRemoteVideo { transform: none !important; -webkit-transform: none !important; }
+        /* Mirror only the local self-preview, like a normal front-facing selfie camera.
+           The remote participant always remains in their natural orientation. */
+        #spaceLocalVideo { transform: scaleX(-1) !important; -webkit-transform: scaleX(-1) !important; }
+        #spaceRemoteVideo { transform: none !important; -webkit-transform: none !important; }
         .space-call-panel.audio-only .space-call-videos { display:none; }
         .space-call-panel.audio-only #spaceCallCamera { display:none; }
         .space-call-mode-buttons { display:flex; flex-wrap:wrap; align-items:center; gap:7px; }
@@ -3113,13 +3117,15 @@
         };
         const showCallPanel = visible => {
             callPanel.classList.toggle('space-hidden', !visible);
-            callPanel.classList.toggle('is-fullscreen', visible && window.matchMedia('(max-width: 700px)').matches);
-            document.body.classList.toggle('space-call-active', visible && window.matchMedia('(max-width: 700px)').matches);
+            /* Keep the call embedded in the chat so the conversation remains reachable on phones. */
+            callPanel.classList.remove('is-fullscreen');
+            document.body.classList.remove('space-call-active');
         };
         const callPipButton = document.getElementById('spaceCallPip');
         const updateCallPipButton = () => {
             const supported = Boolean(document.pictureInPictureEnabled && remoteCallVideo?.requestPictureInPicture);
-            callPipButton.classList.toggle('space-hidden', wallCallType !== 'video');
+            /* Native browser PiP is hidden: keep the call in the chat layout instead. */
+            callPipButton.classList.add('space-hidden');
             callPipButton.disabled = !supported || !remoteCallVideo.srcObject;
             callPipButton.title = supported ? 'Keep the video call in a floating window' : 'Picture-in-Picture is not supported by this browser';
         };
