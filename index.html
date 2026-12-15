@@ -4,7 +4,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#faf7f2">
 
     <title>To My Favorite View &#9825;</title>
@@ -36,10 +36,13 @@
 
         html {
             scroll-behavior: smooth;
+            -webkit-text-size-adjust: 100%;
         }
 
         body {
             min-height: 100vh;
+            min-height: 100dvh;
+            min-height: -webkit-fill-available;
             background: var(--paper);
             color: var(--ink);
             font-family: 'DM Sans', sans-serif;
@@ -102,6 +105,7 @@
 
         .page {
             min-height: 100vh;
+            min-height: 100dvh;
             display: none;
             align-items: center;
             justify-content: center;
@@ -2322,10 +2326,10 @@
                     </div>
                         <button type="button" class="space-link-button" id="spaceCallClose" aria-label="Close call panel">✕</button>
                     </div>
-                    <audio id="spaceRemoteAudio" autoplay playsinline></audio>
+                    <audio id="spaceRemoteAudio" autoplay playsinline webkit-playsinline></audio>
                     <div class="space-call-videos">
-                        <video id="spaceRemoteVideo" autoplay playsinline muted></video>
-                        <video id="spaceLocalVideo" autoplay playsinline muted></video>
+                        <video id="spaceRemoteVideo" autoplay playsinline webkit-playsinline muted></video>
+                        <video id="spaceLocalVideo" autoplay playsinline webkit-playsinline muted></video>
                         <div class="space-call-heart-layer" id="spaceCallHeartLayer" aria-hidden="true"></div>
                     </div>
                     <div class="space-call-reactions" id="spaceCallReactions" aria-label="Send a cute call reaction">
@@ -3217,22 +3221,38 @@
             callPanel.classList.toggle('controls-hidden');
         });
         const callPipButton = document.getElementById('spaceCallPip');
+        const supportsNativeCallPip = () => Boolean(
+            (document.pictureInPictureEnabled && remoteCallVideo?.requestPictureInPicture) ||
+            (remoteCallVideo && typeof remoteCallVideo.webkitSetPresentationMode === 'function')
+        );
+        const isCallPipActive = () => Boolean(
+            document.pictureInPictureElement === remoteCallVideo ||
+            remoteCallVideo?.webkitPresentationMode === 'picture-in-picture'
+        );
         const updateCallPipButton = () => {
-            const supported = Boolean(document.pictureInPictureEnabled && remoteCallVideo?.requestPictureInPicture);
+            const supported = supportsNativeCallPip();
             callPipButton.classList.toggle('space-hidden', wallCallType !== 'video');
             callPipButton.disabled = !supported || !remoteCallVideo.srcObject;
             callPipButton.title = supported ? 'Keep the video call in a floating window' : 'Picture-in-Picture is not supported by this browser';
         };
         callPipButton.addEventListener('click', async () => {
-            if (!document.pictureInPictureEnabled || !remoteCallVideo?.requestPictureInPicture) {
+            if (!supportsNativeCallPip()) {
                 callStatusText.textContent = 'Picture-in-Picture is not supported in this browser.';
                 return;
             }
             try {
-                if (document.pictureInPictureElement === remoteCallVideo) {
-                    await document.exitPictureInPicture();
+                if (isCallPipActive()) {
+                    if (document.pictureInPictureElement === remoteCallVideo && document.exitPictureInPicture) {
+                        await document.exitPictureInPicture();
+                    } else if (typeof remoteCallVideo.webkitSetPresentationMode === 'function') {
+                        remoteCallVideo.webkitSetPresentationMode('inline');
+                    }
                 } else if (remoteCallVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
-                    await remoteCallVideo.requestPictureInPicture();
+                    if (document.pictureInPictureEnabled && remoteCallVideo.requestPictureInPicture) {
+                        await remoteCallVideo.requestPictureInPicture();
+                    } else {
+                        remoteCallVideo.webkitSetPresentationMode('picture-in-picture');
+                    }
                 } else {
                     callStatusText.textContent = 'Waiting for the other camera video before opening PiP.';
                 }
@@ -3247,6 +3267,11 @@
             callPanel.classList.remove('controls-hidden');
         });
         remoteCallVideo.addEventListener('leavepictureinpicture', () => { callPipButton.textContent = '▣ Picture-in-Picture'; });
+        remoteCallVideo.addEventListener('webkitpresentationmodechanged', () => {
+            const active = remoteCallVideo.webkitPresentationMode === 'picture-in-picture';
+            callPipButton.textContent = active ? '▣ Exit PiP' : '▣ Picture-in-Picture';
+            if (active) callPanel.classList.remove('controls-hidden');
+        });
         document.addEventListener('fullscreenchange', updateCallPipButton);
         const stopCallMedia = async (resumeIdle = true) => {
             if (wallCallPollTimer) clearInterval(wallCallPollTimer);
@@ -3320,7 +3345,11 @@
                 const stream = event.streams[0] || new MediaStream([event.track]);
                 remoteCallAudio.srcObject = stream;
                 remoteCallVideo.srcObject = stream;
-                remoteCallAudio.play().catch(() => {});
+                remoteCallAudio.play().catch(() => {
+                    callStatusText.textContent = 'Connected. If you cannot hear audio, tap the call screen once to allow playback.';
+                });
+                remoteCallVideo.play().catch(() => {});
+                localCallVideo.play().catch(() => {});
                 callStatusText.textContent = 'Connected';
                 if (!wallCallStartedAt) startCallClock();
                 startCallQualityMonitor();
@@ -3542,7 +3571,7 @@
             button.disabled = true;
             try {
                 const nextFacing = wallCallFacingMode === 'user' ? 'environment' : 'user';
-                const nextStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: nextFacing }, width: { ideal: 640, max: 960 }, height: { ideal: 360, max: 540 }, frameRate: { ideal: 20, max: 24 } }, audio: false });
+                const nextStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: nextFacing }, width: { ideal: 640, max: 960 }, height: { ideal: 360, max: 540 }, frameRate: { ideal: 20, max: 24 } }, audio: false });
                 const nextTrack = nextStream.getVideoTracks()[0];
                 const sender = wallPeerConnection?.getSenders().find(item => item.track?.kind === 'video');
                 if (!nextTrack || !sender) throw new Error('Camera switching is not supported by this device.');
