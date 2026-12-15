@@ -871,6 +871,19 @@
             background: #fffaf6; border: 1px solid #eee4dc; border-radius: 12px;
             padding: 14px 15px; text-align: left; overflow-wrap: anywhere;
         }
+        .space-message.space-call-event {
+            max-width: 86%; background: #f7f0ec; border-color: #eadbd3;
+        }
+        .space-message.space-call-event.own { align-self: flex-end; }
+        .space-message.space-call-event.other { align-self: flex-start; }
+        .space-call-event-body { display: flex; align-items: center; gap: 12px; }
+        .space-call-event-icon {
+            width: 40px; height: 40px; flex: 0 0 40px; display: grid; place-items: center;
+            border-radius: 50%; background: #eee1dc; font-size: 18px;
+        }
+        .space-call-event-text { display: flex; flex-direction: column; gap: 3px; }
+        .space-call-event-text strong { color: var(--ink); font-size: 12px; font-weight: 600; }
+        .space-call-event-text span { color: var(--muted); font-size: 11px; }
         .space-message.reply { margin-left: clamp(12px, 5vw, 34px); background: #f8f1ed; }
         .space-message-meta { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
         .space-message-author { color: var(--dark-rose); font-size: 12px; font-weight: 600; }
@@ -3448,12 +3461,21 @@
         async function loadWallMessages(options = {}) {
             if (!wallToken) return;
             try {
-                const result = await callWallRpc('get_wall_messages', { p_token: wallToken });
+                const [result, historyResult] = await Promise.all([
+                    callWallRpc('get_wall_messages', { p_token: wallToken }),
+                    callWallRpc('get_call_history', { p_token: wallToken }).catch(error => {
+                        console.warn('Call history is temporarily unavailable.', error);
+                        return { ok: false, events: [] };
+                    })
+                ]);
                 if (!result.ok) {
                     throw new Error(result.error || 'Your session has expired. Please sign in again.');
                 }
                 if (result.current_user_id) wallCurrentUserId = result.current_user_id;
-                renderWallMessages(Array.isArray(result.messages) ? result.messages : [], options.forceBottom === true);
+                const chatItems = Array.isArray(result.messages) ? result.messages.slice() : [];
+                if (historyResult.ok && Array.isArray(historyResult.events)) chatItems.push(...historyResult.events);
+                chatItems.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+                renderWallMessages(chatItems, options.forceBottom === true);
             } catch (error) {
                 spaceWallStatus.textContent = error.message || 'Unable to load messages.';
                 if ((error.message || '').toLowerCase().includes('expired')) logoutWall();
@@ -3599,6 +3621,33 @@
                 timeTools.appendChild(reactionMenu);
                 meta.append(author, timeTools);
                 card.appendChild(meta);
+
+                if (message.message_type === 'call') {
+                    card.classList.add('space-call-event');
+                    const eventBody = document.createElement('div');
+                    eventBody.className = 'space-call-event-body';
+                    const eventIcon = document.createElement('span');
+                    eventIcon.className = 'space-call-event-icon';
+                    eventIcon.textContent = message.call_type === 'audio' ? '☎️' : '📹';
+                    eventIcon.setAttribute('aria-hidden', 'true');
+                    const eventText = document.createElement('div');
+                    eventText.className = 'space-call-event-text';
+                    const eventTitle = document.createElement('strong');
+                    eventTitle.textContent = message.call_type === 'audio' ? 'Voice call' : 'Video call';
+                    const eventDetail = document.createElement('span');
+                    const isCaller = String(message.author_id) === String(wallCurrentUserId);
+                    const duration = Math.max(0, Number(message.duration_seconds) || 0);
+                    const durationLabel = String(Math.floor(duration / 60)).padStart(2, '0') + ':' + String(duration % 60).padStart(2, '0');
+                    if (message.call_status === 'missed') eventDetail.textContent = isCaller ? 'No answer' : 'Missed call';
+                    else if (message.call_status === 'declined') eventDetail.textContent = isCaller ? 'Call declined' : 'You declined the call';
+                    else if (message.call_status === 'ended' && message.accepted_at) eventDetail.textContent = 'Answered · ' + durationLabel;
+                    else eventDetail.textContent = 'Call cancelled';
+                    eventText.append(eventTitle, eventDetail);
+                    eventBody.append(eventIcon, eventText);
+                    card.appendChild(eventBody);
+                    spaceMessages.appendChild(card);
+                    return;
+                }
 
                 if (message.body && message.body !== 'Photo' && message.body !== 'Video') {
                     const body = document.createElement('p');
