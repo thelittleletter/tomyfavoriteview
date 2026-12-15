@@ -3284,7 +3284,7 @@
             }
             if (['ended','declined','missed'].includes(result.status)) {
                 callStatusText.textContent = result.status === 'missed' ? 'No answer.' : result.status === 'declined' ? 'Call declined.' : 'Call ended.';
-                setTimeout(() => { if (wallCallId) stopCallMedia(); }, 1800);
+                setTimeout(async () => { if (wallCallId) { await stopCallMedia(); await loadWallMessages(); } }, 1800);
             }
         };
         const startCallSignalPolling = () => {
@@ -3307,7 +3307,7 @@
                         clearInterval(wallCallPollTimer); wallCallPollTimer = null;
                     } else if (['declined','missed','ended'].includes(result.status)) {
                         callStatusText.textContent = result.status === 'missed' ? 'No answer.' : result.status === 'declined' ? 'Call declined.' : 'Call ended.';
-                        setTimeout(() => { if (wallCallId) stopCallMedia(); }, 1800);
+                        setTimeout(async () => { if (wallCallId) { await stopCallMedia(); await loadWallMessages(); } }, 1800);
                     }
                 } catch (error) {
                     callStatusText.textContent = error.message || 'Call status check failed.';
@@ -3365,14 +3365,16 @@
         const endVideoCall = async () => {
             const id = wallCallId;
             if (id && wallToken) { try { await callRpc('end_video_call', { p_call_id: id }); } catch (error) { console.warn(error); } }
-            stopCallMedia();
+            await stopCallMedia();
+            await loadWallMessages();
         };
         document.getElementById('spaceStartAudioCall').addEventListener('click', () => beginCall('audio'));
         document.getElementById('spaceStartVideoCall').addEventListener('click', () => beginCall('video'));
         document.getElementById('spaceAcceptCall').addEventListener('click', acceptVideoCall);
         document.getElementById('spaceDeclineCall').addEventListener('click', async () => {
             if (wallCallId) { try { await callRpc('respond_video_call', { p_call_id: wallCallId, p_accept: false }); } catch (error) { console.warn(error); } }
-            stopCallMedia();
+            await stopCallMedia();
+            await loadWallMessages();
         });
         document.getElementById('spaceCallEnd').addEventListener('click', endVideoCall);
         document.getElementById('spaceCallClose').addEventListener('click', endVideoCall);
