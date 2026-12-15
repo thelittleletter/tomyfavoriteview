@@ -2521,6 +2521,26 @@
     <!-- JAVASCRIPT -->
 
     <script>
+        // Register call-button taps before the rest of the page initializes.
+        // This keeps the controls responsive even if another chat feature throws during setup.
+        document.addEventListener('click', async event => {
+            const button = event.target.closest('#spaceStartVideoCall, #spaceStartAudioCall');
+            if (!button) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            const status = document.getElementById('spaceWallStatus');
+            button.disabled = true;
+            if (status) status.textContent = button.id === 'spaceStartVideoCall' ? 'Opening video call…' : 'Opening voice call…';
+            try {
+                if (typeof beginCall !== 'function') throw new Error('The call feature did not finish loading. Please refresh the page.');
+                await beginCall(button.id === 'spaceStartVideoCall' ? 'video' : 'audio');
+            } catch (error) {
+                if (status) status.textContent = error?.message || 'The call could not start. Please refresh and try again.';
+                console.error('Call button failed:', error);
+            } finally {
+                button.disabled = false;
+            }
+        }, true);
         /* ELEMENT REFERENCES */
 
         const music = document.getElementById('backgroundMusic');
@@ -3407,8 +3427,6 @@
             await stopCallMedia();
             await loadWallMessages();
         };
-        document.getElementById('spaceStartAudioCall').addEventListener('click', () => beginCall('audio'));
-        document.getElementById('spaceStartVideoCall').addEventListener('click', () => beginCall('video'));
         document.getElementById('spaceAcceptCall').addEventListener('click', acceptVideoCall);
         document.getElementById('spaceDeclineCall').addEventListener('click', async () => {
             if (wallCallId) { try { await callRpc('respond_video_call', { p_call_id: wallCallId, p_accept: false }); } catch (error) { console.warn(error); } }
