@@ -3212,20 +3212,10 @@
         callFullscreenButton.addEventListener('click', () => {
             setCallFullscreen(!callPanel.classList.contains('is-fullscreen'));
         });
-        const callVideoSurface = callPanel.querySelector('.space-call-videos');
-        if (callVideoSurface) {
-            callVideoSurface.addEventListener('click', () => {
-                if (!callPanel.classList.contains('is-fullscreen')) return;
-                callPanel.classList.toggle('controls-hidden');
-            });
-        }
         callPanel.addEventListener('click', event => {
             if (!callPanel.classList.contains('is-fullscreen') || event.target.closest('button')) return;
-            if (!event.target.closest('.space-call-videos')) callPanel.classList.remove('controls-hidden');
+            callPanel.classList.toggle('controls-hidden');
         });
-        callPanel.addEventListener('pointermove', () => {
-            if (callPanel.classList.contains('is-fullscreen')) callPanel.classList.remove('controls-hidden');
-        }, { passive:true });
         const callPipButton = document.getElementById('spaceCallPip');
         const updateCallPipButton = () => {
             const supported = Boolean(document.pictureInPictureEnabled && remoteCallVideo?.requestPictureInPicture);
