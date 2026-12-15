@@ -1680,6 +1680,13 @@
         }
 
     
+        /* Optional full-screen call mode; users can return to chat at any time. */
+        #spaceCallPanel.space-call-panel.is-fullscreen {
+            position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column;
+            width: 100%; height: 100vh; height: 100dvh; min-height: 0; margin: 0; padding: 14px;
+            border: 0; border-radius: 0; background: #101218; color: #fff; overflow: auto;
+        }
+        body.space-call-active { overflow: hidden; }
         /* FULL-SCREEN CALL EXPERIENCE ON PHONES */
         @media (max-width: 700px) {
             body.space-call-active { overflow: hidden; }
@@ -2302,6 +2309,7 @@
                         <button type="button" class="secondary-button" id="spaceCallMute">🎙️ Mute</button>
                         <button type="button" class="secondary-button" id="spaceCallCamera">📷 Camera off</button>
                         <button type="button" class="secondary-button space-hidden" id="spaceCallSwitchCamera">🔄 Switch camera</button>
+                        <button type="button" class="secondary-button" id="spaceCallFullscreen" aria-pressed="false" title="Expand the call to full screen">⛶ Full screen</button>
                         <button type="button" class="secondary-button space-hidden" id="spaceCallPip" title="Keep the video call in a floating window">▣ Picture-in-Picture</button>
                         <button type="button" class="space-call-end" id="spaceCallEnd">End call</button>
                     </div>
@@ -3118,10 +3126,20 @@
         };
         const showCallPanel = visible => {
             callPanel.classList.toggle('space-hidden', !visible);
-            /* Keep the call embedded in the chat so the conversation remains reachable on phones. */
-            callPanel.classList.remove('is-fullscreen');
-            document.body.classList.remove('space-call-active');
+            if (!visible) setCallFullscreen(false);
         };
+        const callFullscreenButton = document.getElementById('spaceCallFullscreen');
+        const setCallFullscreen = enabled => {
+            const active = Boolean(enabled);
+            callPanel.classList.toggle('is-fullscreen', active);
+            document.body.classList.toggle('space-call-active', active);
+            callFullscreenButton.textContent = active ? '⤢ Exit full screen' : '⛶ Full screen';
+            callFullscreenButton.setAttribute('aria-pressed', String(active));
+            callFullscreenButton.title = active ? 'Return to the chat view' : 'Expand the call to full screen';
+        };
+        callFullscreenButton.addEventListener('click', () => {
+            setCallFullscreen(!callPanel.classList.contains('is-fullscreen'));
+        });
         const callPipButton = document.getElementById('spaceCallPip');
         const updateCallPipButton = () => {
             const supported = Boolean(document.pictureInPictureEnabled && remoteCallVideo?.requestPictureInPicture);
