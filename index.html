@@ -930,6 +930,17 @@
         .space-call-panel { margin:12px 0 16px; padding:14px; border:1px solid #eadbd5; border-radius:16px; background:#fffaf7; }
         .space-call-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
         .space-call-heading p { margin:4px 0 0; color:var(--muted); font-size:12px; }
+        .space-call-meta { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; color:var(--muted); font-size:11px; }
+        .space-call-meta span { padding:4px 8px; border:1px solid #eadbd5; border-radius:999px; background:rgba(255,255,255,.55); }
+        .space-call-reactions { display:flex; justify-content:center; flex-wrap:wrap; gap:7px; margin-top:10px; }
+        .space-call-reactions button { min-width:42px; padding:7px 10px; border:1px solid #eadbd5; border-radius:999px; background:#fff; font-size:18px; }
+        .space-call-reactions button:active { transform:scale(.94); }
+        .space-call-heart-layer { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:5; }
+        .space-call-heart { position:absolute; bottom:12%; font-size:clamp(24px,6vw,38px); animation:callHeartFloat 2.2s ease-out forwards; filter:drop-shadow(0 3px 5px rgba(80,40,50,.18)); }
+        @keyframes callHeartFloat { 0% { opacity:0; transform:translateY(10px) scale(.65) rotate(-8deg); } 15% { opacity:1; } 100% { opacity:0; transform:translateY(-230px) scale(1.2) rotate(12deg); } }
+        #spaceWallPanel.space-night-mode .space-call-meta span,
+        #spaceWallPanel.space-night-mode .space-call-reactions button { background:#292d36; border-color:#4b4653; color:#f0c4cc; }
+        #spaceWallPanel.space-night-mode .space-call-panel .space-call-meta { color:#c5bdc9; }
         .space-call-videos { position:relative; display:grid; grid-template-columns:1fr; gap:8px; margin-top:12px; }
         .space-call-videos video { display:block; width:100%; max-height:55vh; aspect-ratio:16/9; object-fit:cover; background:#20232c; border-radius:12px; }
         /* Keep both camera previews in their natural, non-mirrored orientation. */
@@ -2252,17 +2263,27 @@
             <div id="spaceWallPanel" class="space-panel space-hidden">
                 <section id="spaceCallPanel" class="space-call-panel space-hidden" aria-live="polite">
                     <div class="space-call-heading">
-                        <div><strong id="spaceCallTitle">Video call</strong><p id="spaceCallStatus">Connecting...</p></div>
+                        <div><strong id="spaceCallTitle">Video call</strong><p id="spaceCallStatus">Connecting...</p>
+                        <div class="space-call-meta"><span id="spaceCallDuration">00:00</span><span id="spaceCallQuality">Checking connection…</span></div>
+                    </div>
                         <button type="button" class="space-link-button" id="spaceCallClose" aria-label="Close call panel">✕</button>
                     </div>
                     <audio id="spaceRemoteAudio" autoplay playsinline></audio>
                     <div class="space-call-videos">
                         <video id="spaceRemoteVideo" autoplay playsinline muted></video>
                         <video id="spaceLocalVideo" autoplay playsinline muted></video>
+                        <div class="space-call-heart-layer" id="spaceCallHeartLayer" aria-hidden="true"></div>
+                    </div>
+                    <div class="space-call-reactions" id="spaceCallReactions" aria-label="Send a cute call reaction">
+                        <button type="button" data-call-reaction="❤️" aria-label="Send a heart">❤️</button>
+                        <button type="button" data-call-reaction="🥰" aria-label="Send a smiling face with hearts">🥰</button>
+                        <button type="button" data-call-reaction="😘" aria-label="Send a kiss">😘</button>
+                        <button type="button" data-call-reaction="✨" aria-label="Send sparkles">✨</button>
                     </div>
                     <div class="space-call-controls">
                         <button type="button" class="secondary-button" id="spaceCallMute">🎙️ Mute</button>
                         <button type="button" class="secondary-button" id="spaceCallCamera">📷 Camera off</button>
+                        <button type="button" class="secondary-button space-hidden" id="spaceCallSwitchCamera">🔄 Switch camera</button>
                         <button type="button" class="space-call-end" id="spaceCallEnd">End call</button>
                     </div>
                 </section>
@@ -3003,6 +3024,8 @@
         let wallCallId = null, wallCallRole = null, wallCallType = null, wallPeerConnection = null, wallLocalStream = null;
         let wallCallPollTimer = null, wallSignalPollTimer = null, wallSignalCursor = 0, wallCallBusy = false;
         let wallPendingIce = [], wallRemoteDescriptionReady = false;
+        let wallCallStartedAt = 0, wallCallDurationTimer = null, wallCallStatsTimer = null;
+        let wallCallFacingMode = 'user', wallCallLastStats = null, wallCallStatsBusy = false;
         const callPanel = document.getElementById('spaceCallPanel');
         const incomingCallPanel = document.getElementById('spaceIncomingCall');
         const localCallVideo = document.getElementById('spaceLocalVideo');
@@ -3010,7 +3033,69 @@
         const remoteCallAudio = document.getElementById('spaceRemoteAudio');
         const callStatusText = document.getElementById('spaceCallStatus');
         const callTitleText = document.getElementById('spaceCallTitle');
+        const callDurationText = document.getElementById('spaceCallDuration');
+        const callQualityText = document.getElementById('spaceCallQuality');
+        const callHeartLayer = document.getElementById('spaceCallHeartLayer');
         const callRpc = (name, args) => callWallRpc(name, { p_token: wallToken, ...args });
+        const updateCallDuration = () => {
+            if (!wallCallStartedAt) return;
+            const elapsed = Math.floor((Date.now() - wallCallStartedAt) / 1000);
+            callDurationText.textContent = String(Math.floor(elapsed / 60)).padStart(2,'0') + ':' + String(elapsed % 60).padStart(2,'0');
+        };
+        const startCallClock = () => {
+            if (wallCallDurationTimer) clearInterval(wallCallDurationTimer);
+            wallCallStartedAt = Date.now();
+            callDurationText.textContent = '00:00';
+            wallCallDurationTimer = setInterval(updateCallDuration, 1000);
+        };
+        const showCallReaction = emoji => {
+            if (!callHeartLayer || wallCallType !== 'video') return;
+            const heart = document.createElement('span');
+            heart.className = 'space-call-heart';
+            heart.textContent = emoji;
+            heart.style.left = (12 + Math.random() * 76) + '%';
+            callHeartLayer.appendChild(heart);
+            setTimeout(() => heart.remove(), 2300);
+        };
+        const monitorCallQuality = async () => {
+            if (!wallPeerConnection || wallCallStatsBusy) return;
+            wallCallStatsBusy = true;
+            try {
+                const stats = await wallPeerConnection.getStats();
+                let rtt = null, loss = 0, received = 0, availableOutgoing = null;
+                stats.forEach(report => {
+                    if (report.type === 'remote-inbound-rtp' && report.kind === 'video' && Number.isFinite(report.roundTripTime)) rtt = report.roundTripTime;
+                    if (report.type === 'inbound-rtp' && report.kind === 'video') {
+                        loss = Number(report.packetsLost || 0);
+                        received = Number(report.packetsReceived || 0);
+                    }
+                    if (report.type === 'candidate-pair' && report.state === 'succeeded' && Number.isFinite(report.availableOutgoingBitrate)) availableOutgoing = report.availableOutgoingBitrate;
+                });
+                let label = 'Good connection';
+                if ((rtt !== null && rtt > .45) || (received + loss > 0 && loss / (received + loss) > .08)) label = 'Unstable connection';
+                else if ((rtt !== null && rtt > .22) || (received + loss > 0 && loss / (received + loss) > .03)) label = 'Fair connection';
+                callQualityText.textContent = label;
+                const videoSender = wallPeerConnection.getSenders().find(sender => sender.track?.kind === 'video');
+                if (videoSender?.getParameters && videoSender?.setParameters) {
+                    const params = videoSender.getParameters();
+                    params.encodings = params.encodings?.length ? params.encodings : [{}];
+                    const target = label === 'Unstable connection' ? 180000 : label === 'Fair connection' ? 350000 : 650000;
+                    const ceiling = availableOutgoing ? Math.max(120000, Math.min(target, availableOutgoing * .7)) : target;
+                    if (params.encodings[0].maxBitrate !== ceiling) {
+                        params.encodings[0].maxBitrate = ceiling;
+                        try { await videoSender.setParameters(params); } catch (_) {}
+                    }
+                }
+                wallCallLastStats = { rtt, loss, received };
+            } catch (_) {
+                callQualityText.textContent = 'Connection quality unavailable';
+            } finally { wallCallStatsBusy = false; }
+        };
+        const startCallQualityMonitor = () => {
+            if (wallCallStatsTimer) clearInterval(wallCallStatsTimer);
+            wallCallStatsTimer = setInterval(monitorCallQuality, 5000);
+            monitorCallQuality();
+        };
         const showCallPanel = visible => {
             callPanel.classList.toggle('space-hidden', !visible);
             callPanel.classList.toggle('is-fullscreen', visible && window.matchMedia('(max-width: 700px)').matches);
@@ -3019,7 +3104,11 @@
         const stopCallMedia = (resumeIdle = true) => {
             if (wallCallPollTimer) clearInterval(wallCallPollTimer);
             if (wallSignalPollTimer) clearInterval(wallSignalPollTimer);
-            wallCallPollTimer = null; wallSignalPollTimer = null;
+            if (wallCallDurationTimer) clearInterval(wallCallDurationTimer);
+            if (wallCallStatsTimer) clearInterval(wallCallStatsTimer);
+            wallCallPollTimer = null; wallSignalPollTimer = null; wallCallDurationTimer = null; wallCallStatsTimer = null;
+            wallCallStartedAt = 0; wallCallLastStats = null;
+            callDurationText.textContent = '00:00'; callQualityText.textContent = 'Not connected';
             if (wallPeerConnection) wallPeerConnection.close();
             wallPeerConnection = null;
             if (wallLocalStream) wallLocalStream.getTracks().forEach(track => track.stop());
@@ -3027,10 +3116,13 @@
             wallPendingIce = []; wallRemoteDescriptionReady = false; wallSignalCursor = 0;
             wallCallId = null; wallCallRole = null; wallCallType = null; wallCallBusy = false;
             callPanel.classList.remove('audio-only');
+            document.getElementById('spaceCallReactions').classList.remove('space-hidden');
             incomingCallPanel.classList.add('space-hidden'); showCallPanel(false);
             if (wallToken) wallCallPollTimer = setInterval(checkIncomingVideoCall, 1800);
             document.getElementById('spaceCallMute').textContent = '🎙️ Mute';
             document.getElementById('spaceCallCamera').textContent = '📷 Camera off';
+            document.getElementById('spaceCallSwitchCamera').classList.add('space-hidden');
+            callHeartLayer.replaceChildren();
             if (resumeIdle) resetWallIdleTimer();
         };
         const sendCallSignal = async (type, payload) => {
@@ -3046,12 +3138,15 @@
         const prepareCallMedia = async () => {
             if (!navigator.mediaDevices?.getUserMedia) throw new Error('Microphone access requires HTTPS and a supported browser.');
             const audioConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
-            const videoConstraints = wallCallType === 'video' ? { facingMode: 'user' } : false;
+            wallCallFacingMode = 'user';
+            const videoConstraints = wallCallType === 'video' ? { facingMode: { ideal: wallCallFacingMode }, width: { ideal: 640, max: 960 }, height: { ideal: 360, max: 540 }, frameRate: { ideal: 20, max: 24 } } : false;
             wallLocalStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: videoConstraints });
             localCallVideo.srcObject = wallLocalStream;
             remoteCallVideo.muted = true;
             callPanel.classList.toggle('audio-only', wallCallType === 'audio');
+            document.getElementById('spaceCallReactions').classList.toggle('space-hidden', wallCallType !== 'video');
             document.getElementById('spaceCallCamera').classList.toggle('space-hidden', wallCallType !== 'video');
+            document.getElementById('spaceCallSwitchCamera').classList.toggle('space-hidden', wallCallType !== 'video');
             wallPeerConnection = new RTCPeerConnection({ iceServers: [
                 { urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }
             ] });
@@ -3072,14 +3167,19 @@
                 remoteCallVideo.srcObject = stream;
                 remoteCallAudio.play().catch(() => {});
                 callStatusText.textContent = 'Connected';
+                if (!wallCallStartedAt) startCallClock();
+                startCallQualityMonitor();
             };
             wallPeerConnection.onicecandidate = event => {
                 if (event.candidate) sendCallSignal('ice', event.candidate.toJSON()).catch(error => { callStatusText.textContent = error.message; });
             };
             wallPeerConnection.onconnectionstatechange = () => {
                 const state = wallPeerConnection?.connectionState;
-                if (state === 'connected') callStatusText.textContent = 'Connected';
-                else if (state === 'connecting') callStatusText.textContent = 'Connecting ' + (wallCallType === 'audio' ? 'voice...' : 'video...');
+                if (state === 'connected') {
+                    callStatusText.textContent = 'Connected';
+                    if (!wallCallStartedAt) startCallClock();
+                    startCallQualityMonitor();
+                } else if (state === 'connecting') callStatusText.textContent = 'Connecting ' + (wallCallType === 'audio' ? 'voice...' : 'video...');
                 else if (state === 'failed') callStatusText.textContent = 'Could not connect. This network may require a TURN relay.';
                 else if (state === 'disconnected') callStatusText.textContent = 'Connection interrupted...';
             };
@@ -3209,6 +3309,32 @@
             const track = wallLocalStream?.getVideoTracks()[0]; if (!track || wallCallType !== 'video') return;
             track.enabled = !track.enabled;
             document.getElementById('spaceCallCamera').textContent = track.enabled ? '📷 Camera off' : '📷 Camera on';
+        });
+        document.getElementById('spaceCallSwitchCamera').addEventListener('click', async () => {
+            if (!wallLocalStream || wallCallType !== 'video' || !navigator.mediaDevices?.getUserMedia) return;
+            const button = document.getElementById('spaceCallSwitchCamera');
+            button.disabled = true;
+            try {
+                const nextFacing = wallCallFacingMode === 'user' ? 'environment' : 'user';
+                const nextStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: nextFacing }, width: { ideal: 640, max: 960 }, height: { ideal: 360, max: 540 }, frameRate: { ideal: 20, max: 24 } }, audio: false });
+                const nextTrack = nextStream.getVideoTracks()[0];
+                const sender = wallPeerConnection?.getSenders().find(item => item.track?.kind === 'video');
+                if (!nextTrack || !sender) throw new Error('Camera switching is not supported by this device.');
+                await sender.replaceTrack(nextTrack);
+                const oldTrack = wallLocalStream.getVideoTracks()[0];
+                wallLocalStream.removeTrack(oldTrack);
+                wallLocalStream.addTrack(nextTrack);
+                oldTrack?.stop();
+                localCallVideo.srcObject = wallLocalStream;
+                wallCallFacingMode = nextFacing;
+                document.getElementById('spaceCallCamera').textContent = '📷 Camera off';
+            } catch (error) {
+                callStatusText.textContent = error.name === 'OverconstrainedError' ? 'The other camera is unavailable.' : (error.message || 'Unable to switch camera.');
+            } finally { button.disabled = false; }
+        });
+        document.getElementById('spaceCallReactions').addEventListener('click', event => {
+            const button = event.target.closest('[data-call-reaction]');
+            if (button) showCallReaction(button.dataset.callReaction);
         });
 
         function resetWallIdleTimer() {
