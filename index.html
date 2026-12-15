@@ -6,6 +6,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#faf7f2">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
     <title>To My Favorite View &#9825;</title>
 
@@ -40,9 +42,9 @@
         }
 
         body {
+            min-height: -webkit-fill-available;
             min-height: 100vh;
             min-height: 100dvh;
-            min-height: -webkit-fill-available;
             background: var(--paper);
             color: var(--ink);
             font-family: 'DM Sans', sans-serif;
@@ -105,6 +107,7 @@
 
         .page {
             min-height: 100vh;
+            min-height: -webkit-fill-available;
             min-height: 100dvh;
             display: none;
             align-items: center;
@@ -1818,6 +1821,33 @@
             #spaceCallPanel.is-fullscreen.audio-only .space-call-heading p { margin-top: 12px; }
         }
 
+        /* iOS Safari interaction and scrolling compatibility */
+        @supports (-webkit-touch-callout: none) {
+            html, body { -webkit-text-size-adjust: 100%; }
+            input, textarea, select, button { font-size: max(16px, 1em); }
+            .space-messages,
+            .space-emoji-grid,
+            .space-more-menu,
+            .space-reaction-menu {
+                -webkit-overflow-scrolling: touch;
+            }
+            .music-control {
+                bottom: calc(12px + env(safe-area-inset-bottom));
+                right: calc(10px + env(safe-area-inset-right));
+            }
+            #spaceCallPanel.space-call-panel.is-fullscreen {
+                padding-top: max(14px, env(safe-area-inset-top));
+                padding-right: max(14px, env(safe-area-inset-right));
+                padding-bottom: max(16px, env(safe-area-inset-bottom));
+                padding-left: max(14px, env(safe-area-inset-left));
+            }
+        }
+
+        button, a, input[type="button"], input[type="submit"] {
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
     </style>
 </head>
 
@@ -3286,6 +3316,9 @@
             if (document.pictureInPictureElement === remoteCallVideo && document.exitPictureInPicture) {
                 try { await document.exitPictureInPicture(); } catch (_) {}
             }
+            if (remoteCallVideo?.webkitPresentationMode === 'picture-in-picture' && typeof remoteCallVideo.webkitSetPresentationMode === 'function') {
+                try { remoteCallVideo.webkitSetPresentationMode('inline'); } catch (_) {}
+            }
             if (wallPeerConnection) wallPeerConnection.close();
             wallPeerConnection = null;
             if (wallLocalStream) wallLocalStream.getTracks().forEach(track => track.stop());
@@ -3315,7 +3348,8 @@
             for (const candidate of queued) { try { await wallPeerConnection.addIceCandidate(candidate); } catch (error) { console.warn(error); } }
         };
         const prepareCallMedia = async () => {
-            if (!navigator.mediaDevices?.getUserMedia) throw new Error('Microphone access requires HTTPS and a supported browser.');
+            if (!navigator.mediaDevices?.getUserMedia) throw new Error('Microphone and camera access require HTTPS and a browser that supports media capture. Please open this site in Safari and allow access.');
+            if (typeof RTCPeerConnection !== 'function') throw new Error('This browser does not support browser-to-browser calls. Please update Safari to the latest iOS version.');
             const audioConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
             wallCallFacingMode = 'user';
             const videoConstraints = wallCallType === 'video' ? { facingMode: { ideal: wallCallFacingMode }, width: { ideal: 640, max: 960 }, height: { ideal: 360, max: 540 }, frameRate: { ideal: 20, max: 24 } } : false;
