@@ -1928,6 +1928,29 @@
 
         .space-file-download{max-width:100%;text-decoration:none;gap:8px}
         .space-file-download:hover{text-decoration:underline}
+ 
+        /* Phase 4: per-device chat skins, wallpapers, and safe link cards. */
+        #spaceWallPanel[data-space-skin="lavender"] { --rose:#a99acb; --dark-rose:#75648f; --cream:#eee9f6; }
+        #spaceWallPanel[data-space-skin="ocean"] { --rose:#83aeca; --dark-rose:#527f9d; --cream:#e8f1f6; }
+        #spaceWallPanel[data-space-skin="sage"] { --rose:#91aa91; --dark-rose:#607b61; --cream:#eaf0e7; }
+        #spaceWallPanel[data-space-wallpaper="soft"] .space-messages { background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(245,232,232,.72)); }
+        #spaceWallPanel[data-space-wallpaper="hearts"] .space-messages { background-color:#fffaf9; background-image:radial-gradient(circle at 18px 18px,rgba(197,143,145,.12) 2px,transparent 3px),radial-gradient(circle at 42px 42px,rgba(197,143,145,.10) 2px,transparent 3px); background-size:60px 60px; }
+        #spaceWallPanel.space-night-mode[data-space-wallpaper="soft"] .space-messages,
+        #spaceWallPanel.space-night-mode[data-space-wallpaper="hearts"] .space-messages { background-color:#1d2028; background-image:radial-gradient(circle at 18px 18px,rgba(220,170,190,.08) 2px,transparent 3px); }
+        .space-preferences { margin:8px 0 14px; }
+        .space-preferences-panel { display:flex; flex-wrap:wrap; gap:12px; align-items:end; padding:14px; margin-top:8px; border:1px solid #eadbd3; border-radius:12px; background:rgba(255,253,249,.75); }
+        .space-preference-group { display:flex; flex-direction:column; gap:6px; min-width:150px; }
+        .space-preference-group label { font-size:11px; color:var(--muted); }
+        .space-preference-group select { border:1px solid #e5d8ce; border-radius:8px; padding:9px 11px; background:var(--white); color:var(--ink); font:12px 'DM Sans',sans-serif; }
+        .space-preferences-panel .space-help,.space-preferences-panel .space-status { flex-basis:100%; margin:0; }
+        #spaceWallPanel.space-night-mode .space-preferences-panel { background:#22252d; border-color:#454b58; }
+        #spaceWallPanel.space-night-mode .space-preference-group label { color:#c5bdc9; }
+        #spaceWallPanel.space-night-mode .space-preference-group select { background:#292d36; color:#eee8ef; border-color:#4b4653; }
+        .space-link-preview { display:flex; flex-direction:column; gap:4px; max-width:100%; margin-top:8px; padding:10px 12px; border:1px solid rgba(158,105,110,.22); border-left:3px solid var(--dark-rose); border-radius:9px; background:rgba(255,255,255,.55); color:var(--dark-rose); text-decoration:none; overflow-wrap:anywhere; }
+        .space-link-preview strong { font-size:12px; }
+        .space-link-preview span { font-size:10px; opacity:.75; }
+        #spaceWallPanel.space-night-mode .space-link-preview { background:#292d36; border-color:#4b4653; color:#f0c4cc; }
+        @media(max-width:600px) { .space-preferences-panel { align-items:stretch; } .space-preference-group { flex:1 1 100%; } }
 </style>
 </head>
 
@@ -2487,6 +2510,30 @@
                         <button class="space-danger-button" type="button" id="clearConversation">Clear conversation</button>
                     </div>
                 </div>
+                <section class="space-preferences" aria-label="Chat appearance settings">
+                    <button class="space-link-button" type="button" id="spacePreferencesToggle" aria-expanded="false">🎨 Chat appearance & reactions</button>
+                    <div id="spacePreferencesPanel" class="space-preferences-panel space-hidden">
+                        <div class="space-preference-group">
+                            <label for="spaceColorTheme">Chat color</label>
+                            <select id="spaceColorTheme">
+                                <option value="rose">Classic rose</option>
+                                <option value="lavender">Soft lavender</option>
+                                <option value="ocean">Ocean blue</option>
+                                <option value="sage">Sage green</option>
+                            </select>
+                        </div>
+                        <div class="space-preference-group">
+                            <label for="spaceWallpaper">Chat wallpaper</label>
+                            <select id="spaceWallpaper">
+                                <option value="plain">Clean & simple</option>
+                                <option value="soft">Soft gradient</option>
+                                <option value="hearts">Little hearts</option>
+                            </select>
+                        </div>
+                        <p class="space-help">These appearance choices are saved on this device and do not change the other person's settings.</p>
+                        <p class="space-status" id="spacePreferencesStatus" role="status" aria-live="polite"></p>
+                    </div>
+                </section>
 
                 <div id="spaceGateSetupPanel" class="space-panel space-hidden" style="margin-bottom:14px;">
                     <h3>Extra privacy lock &#9825;</h3>
@@ -3149,6 +3196,37 @@
             try { localStorage.setItem('ourLittleSpaceTheme', isNight ? 'night' : 'day'); }
             catch (error) { /* Theme still works for this visit if storage is unavailable. */ }
         });
+        // Personal appearance preferences are local to each device/account browser.
+        const spacePreferencesToggle = document.getElementById('spacePreferencesToggle');
+        const spacePreferencesPanel = document.getElementById('spacePreferencesPanel');
+        const spaceColorTheme = document.getElementById('spaceColorTheme');
+        const spaceWallpaper = document.getElementById('spaceWallpaper');
+        const spacePreferencesStatus = document.getElementById('spacePreferencesStatus');
+        const applySpaceAppearance = (color, wallpaper) => {
+            const safeColors = ['rose','lavender','ocean','sage'];
+            const safeWallpapers = ['plain','soft','hearts'];
+            const selectedColor = safeColors.includes(color) ? color : 'rose';
+            const selectedWallpaper = safeWallpapers.includes(wallpaper) ? wallpaper : 'plain';
+            spaceWallPanel.dataset.spaceSkin = selectedColor;
+            spaceWallPanel.dataset.spaceWallpaper = selectedWallpaper;
+            spaceColorTheme.value = selectedColor;
+            spaceWallpaper.value = selectedWallpaper;
+            try {
+                localStorage.setItem('ourLittleSpaceAppearance', JSON.stringify({ color: selectedColor, wallpaper: selectedWallpaper }));
+            } catch (error) { /* Appearance remains active for this visit. */ }
+        };
+        let savedAppearance = {};
+        try { savedAppearance = JSON.parse(localStorage.getItem('ourLittleSpaceAppearance') || '{}') || {}; } catch (error) {}
+        applySpaceAppearance(savedAppearance.color, savedAppearance.wallpaper);
+        spacePreferencesToggle.addEventListener('click', () => {
+            const opening = spacePreferencesPanel.classList.contains('space-hidden');
+            spacePreferencesPanel.classList.toggle('space-hidden', !opening);
+            spacePreferencesToggle.setAttribute('aria-expanded', String(opening));
+        });
+        [spaceColorTheme, spaceWallpaper].forEach(control => control.addEventListener('change', () => {
+            applySpaceAppearance(spaceColorTheme.value, spaceWallpaper.value);
+            spacePreferencesStatus.textContent = 'Your chat appearance has been saved on this device. ♡';
+        }));
         // Reusable, accessible error popup for login, chat, calls, and connection failures.
         let appErrorRetryAction = null;
         let appErrorLastShownAt = 0;
@@ -4145,7 +4223,7 @@
 
                 const reactionMenu = document.createElement('div');
                 reactionMenu.className = 'space-reaction-menu';
-                ['❤️','🥹','😂','😍','👍','😡'].forEach(emoji => {
+                ['❤️','🥹','😂','😍','👍','😡','😭','🤣','😘','🥰','🤗','👏','🙏','🔥','✨','💯','🙄','😮','😢','💗'].forEach(emoji => {
                     const react = document.createElement('button');
                     react.type = 'button';
                     react.className = 'space-react-button';
@@ -4249,8 +4327,40 @@
                 if (message.body && !['Photo','Video','File','GIF'].includes(message.body) && !stickerMatch) {
                     const body = document.createElement('p');
                     body.className = 'space-message-body';
-                    body.textContent = message.body;
-                    card.appendChild(body);
+                    const urlMatch = String(message.body).match(/https?:\/\/[^\s<>"']+/i);
+                    if (urlMatch) {
+                        const rawUrl = urlMatch[0].replace(/[),.!?]+$/, '');
+                        const before = String(message.body).slice(0, urlMatch.index);
+                        const after = String(message.body).slice(urlMatch.index + rawUrl.length);
+                        body.append(document.createTextNode(before));
+                        const link = document.createElement('a');
+                        link.href = rawUrl;
+                        link.target = '_blank';
+                        link.rel = 'noopener noreferrer';
+                        link.textContent = rawUrl;
+                        body.appendChild(link);
+                        body.append(document.createTextNode(after));
+                        try {
+                            const parsed = new URL(rawUrl);
+                            const preview = document.createElement('a');
+                            preview.className = 'space-link-preview';
+                            preview.href = rawUrl;
+                            preview.target = '_blank';
+                            preview.rel = 'noopener noreferrer';
+                            const domain = document.createElement('strong');
+                            domain.textContent = '↗ ' + parsed.hostname.replace(/^www\./, '');
+                            const description = document.createElement('span');
+                            description.textContent = 'Open shared link';
+                            preview.append(domain, description);
+                            card.appendChild(body);
+                            card.appendChild(preview);
+                        } catch (error) {
+                            card.appendChild(body);
+                        }
+                    } else {
+                        body.textContent = message.body;
+                        card.appendChild(body);
+                    }
                 }
                 if (message.body === 'Voice message') {
                     const existingAudio = existingAudios.get(String(message.id));
