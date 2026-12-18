@@ -2536,7 +2536,7 @@
                 </div>
 
                 <div class="space-more-menu-wrap">
-                    <button type="button" class="space-more-menu-button" id="spaceMoreMenuButton" aria-label="More chat options" aria-expanded="false" aria-controls="spaceMoreMenu">⋮</button>
+                    <button type="button" class="space-more-menu-button" id="spaceMoreMenuButton" aria-label="More chat options" aria-expanded="false" aria-controls="spaceMoreMenu" onclick="(function(b){var m=document.getElementById('spaceMoreMenu');var open=m.classList.contains('space-hidden');m.classList.toggle('space-hidden',!open);b.setAttribute('aria-expanded',String(open));})(this)">⋮</button>
                     <div class="space-more-menu space-hidden" id="spaceMoreMenu">
                         <div class="space-more-menu-tabs" role="group" aria-label="Chat settings">
                             <button type="button" class="space-more-menu-item active" data-space-menu-tab="nicknames">♡ Manage nicknames</button>
@@ -5816,11 +5816,6 @@
         }
         if (spaceMenuAppearance) spaceMenuAppearanceMount.appendChild(spaceMenuAppearance);
         if (spaceMenuNicknamePanel) spaceMenuNicknameMount.appendChild(spaceMenuNicknamePanel);
-        spaceMoreMenuButton.addEventListener('click', () => {
-            const opening = spaceMoreMenu.classList.contains('space-hidden');
-            spaceMoreMenu.classList.toggle('space-hidden', !opening);
-            spaceMoreMenuButton.setAttribute('aria-expanded', String(opening));
-        });
         spaceMoreMenu.querySelectorAll('[data-space-menu-tab]').forEach(tab => {
             tab.addEventListener('click', () => {
                 const name = tab.dataset.spaceMenuTab;
