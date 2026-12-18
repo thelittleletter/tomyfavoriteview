@@ -1848,7 +1848,23 @@
             touch-action: manipulation;
         }
 
-    </style>
+    
+        .space-search{position:relative;z-index:5;margin:8px 0 10px}
+        .space-search-input-wrap{display:flex;align-items:center;gap:9px;min-height:40px;padding:0 12px;border:1px solid var(--space-border,rgba(158,105,110,.2));border-radius:14px;background:var(--space-panel,rgba(255,255,255,.72));color:var(--space-muted,#9e696e)}
+        .space-search-input-wrap>span{font-size:21px;line-height:1}
+        .space-search-input-wrap input{flex:1;min-width:0;border:0!important;outline:none!important;background:transparent!important;color:inherit!important;padding:9px 0!important;font:inherit;font-size:13px!important;box-shadow:none!important}
+        .space-search-input-wrap input::placeholder{color:var(--space-muted,#9e696e);opacity:.75}
+        #spaceSearchClear{border:0;background:transparent;color:inherit;font-size:21px;line-height:1;padding:2px 3px;cursor:pointer}
+        .space-search-results{max-height:230px;overflow:auto;margin-top:6px;padding:5px;border:1px solid var(--space-border,rgba(158,105,110,.2));border-radius:13px;background:var(--space-panel,#fff);box-shadow:0 8px 24px rgba(40,20,25,.1)}
+        .space-search-results.space-hidden{display:none}
+        .space-search-result{display:block;width:100%;padding:9px 10px;border:0;border-radius:9px;background:transparent;text-align:left;color:inherit;cursor:pointer}
+        .space-search-result:hover,.space-search-result:focus{background:rgba(197,143,145,.13);outline:none}
+        .space-search-result strong{display:block;font-size:12px;margin-bottom:3px}
+        .space-search-result span{display:block;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+        .space-search-empty{padding:10px;margin:0;font-size:12px;opacity:.75}
+        .space-search-mark{background:#ffe49a;color:#493500;border-radius:3px;padding:0 1px}
+        @media(max-width:600px){.space-search-results{max-height:180px}}
+</style>
 </head>
 
 <body class="site-locked">
@@ -2479,6 +2495,14 @@
                     <div class="space-presence" id="spaceLastSeen"></div>
                 </div>
                 <div class="space-typing" id="spaceTyping" aria-live="polite"></div>
+                <div class="space-search">
+                    <div class="space-search-input-wrap">
+                        <span aria-hidden="true">⌕</span>
+                        <input id="spaceMessageSearch" type="search" placeholder="Search messages..." autocomplete="off" aria-label="Search messages">
+                        <button id="spaceSearchClear" type="button" aria-label="Clear message search" title="Clear search">×</button>
+                    </div>
+                    <div id="spaceSearchResults" class="space-search-results space-hidden" role="status" aria-live="polite"></div>
+                </div>
                 <div class="space-messages-wrap">
                     <div class="space-messages" id="spaceMessages" aria-live="polite">
                         <p class="space-empty">Your messages will appear here.</p>
@@ -3672,6 +3696,66 @@
             wallCallPollTimer = setInterval(checkIncomingVideoCall, 1800);
         }
 
+        let wallLoadedMessages = [];
+
+        function getSearchableWallText(message) {
+            const parts = [message.author || 'Guest', message.body || '', message.attachment_caption || ''];
+            if (message.message_type === 'call') {
+                parts.push(message.call_type === 'audio' ? 'Voice call' : 'Video call', message.call_status || '');
+            }
+            return parts.join(' ').trim();
+        }
+
+        function updateWallMessageSearch() {
+            const input = document.getElementById('spaceMessageSearch');
+            const results = document.getElementById('spaceSearchResults');
+            if (!input || !results) return;
+            const query = input.value.trim().toLocaleLowerCase();
+            results.replaceChildren();
+            if (!query) {
+                results.classList.add('space-hidden');
+                return;
+            }
+            const matches = wallLoadedMessages.filter(message => getSearchableWallText(message).toLocaleLowerCase().includes(query)).slice().reverse();
+            results.classList.remove('space-hidden');
+            if (!matches.length) {
+                const empty = document.createElement('p');
+                empty.className = 'space-search-empty';
+                empty.textContent = 'No matching messages found.';
+                results.appendChild(empty);
+                return;
+            }
+            const count = document.createElement('p');
+            count.className = 'space-search-empty';
+            count.textContent = matches.length + (matches.length === 1 ? ' result' : ' results');
+            results.appendChild(count);
+            matches.forEach(message => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'space-search-result';
+                const heading = document.createElement('strong');
+                const date = new Date(message.created_at);
+                heading.textContent = (message.author || 'Guest') + ' · ' + (Number.isNaN(date.getTime()) ? '' : date.toLocaleString());
+                const preview = document.createElement('span');
+                preview.textContent = getWallMessagePreview(message);
+                button.append(heading, preview);
+                button.addEventListener('click', () => {
+                    results.classList.add('space-hidden');
+                    jumpToWallMessage(message.id);
+                });
+                results.appendChild(button);
+            });
+        }
+
+        const wallSearchInput = document.getElementById('spaceMessageSearch');
+        const wallSearchClear = document.getElementById('spaceSearchClear');
+        if (wallSearchInput) wallSearchInput.addEventListener('input', updateWallMessageSearch);
+        if (wallSearchClear) wallSearchClear.addEventListener('click', () => {
+            wallSearchInput.value = '';
+            updateWallMessageSearch();
+            wallSearchInput.focus();
+        });
+
         async function loadWallMessages(options = {}) {
             if (!wallToken) return;
             try {
@@ -3687,6 +3771,7 @@
                 }
                 if (result.current_user_id) wallCurrentUserId = result.current_user_id;
                 const chatItems = Array.isArray(result.messages) ? result.messages.slice() : [];
+                wallLoadedMessages = chatItems;
                 if (historyResult.ok && Array.isArray(historyResult.events)) chatItems.push(...historyResult.events);
                 chatItems.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
                 renderWallMessages(chatItems, options.forceBottom === true);
