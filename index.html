@@ -4213,7 +4213,7 @@
                             gif.alt = file.name;
                             gif.src = file.url;
                             gif.addEventListener('click', () => openWallImage(file.url));
-                            card.insertBefore(gif, fileStatus.parentNode === card ? fileStatus : card.lastChild);
+                            card.appendChild(gif);
                         } else {
                             const link = document.createElement('a');
                             link.className = 'space-file-download';
@@ -4228,7 +4228,7 @@
                             link.style.background = 'rgba(197,143,145,.12)';
                             link.style.color = 'inherit';
                             link.style.overflowWrap = 'anywhere';
-                            card.insertBefore(link, card.lastChild);
+                            card.appendChild(link);
                         }
                     });
                 } else if (message.body === 'Video') {
@@ -4641,6 +4641,7 @@
                 clearWallAttachment();
                 clearWallVideo();
                 clearWallAudio();
+                clearWallFile();
                 const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
                 wallAudioStream = stream;
                 const candidates = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
