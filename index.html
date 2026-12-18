@@ -3813,6 +3813,8 @@
             wallUser = name;
             wallCurrentUserId = null;
             wallEditingMessageId = null;
+            wallMediaAlbums = [];
+            if (spaceMediaLibrary) spaceMediaLibrary.classList.add('space-hidden');
             wallVideoCache.clear();
             document.getElementById('spaceSignedInAs').textContent = 'Signed in as ' + name;
             document.getElementById('changeNicknamePanel').classList.add('space-hidden');
@@ -4117,7 +4119,7 @@
                     return button;
                 };
                 addAction(message.is_pinned ? 'Unpin message' : 'Pin message', 'space-pin-button', () => toggleWallPin(message.id));
-                if (isOwnMessage && !message.has_attachment && message.body !== 'Video' && message.body !== 'Voice message') {
+                if (isOwnMessage && !message.has_attachment && !['Video','Voice message','File','GIF'].includes(message.body) && !(typeof message.body === 'string' && message.body.startsWith('[[sticker:'))) {
                     addAction('Edit', 'space-edit-button', () => beginEditWallMessage(message, card));
                 }
                 addAction('Delete', 'space-delete-button', () => deleteWallMessage(message.id));
@@ -5403,7 +5405,9 @@
             wallImageCache.clear();
             wallVideoCache.clear();
             wallAudioCache.clear();
+            wallFileCache.clear();
             clearWallAudio();
+            clearWallFile();
             clearWallAttachment();
             clearWallVideo();
             wallToken = null;
