@@ -5133,6 +5133,15 @@
             return 'file';
         }
 
+        async function openWallMediaInConversation(messageId) {
+            // Close the gallery first so the chat timeline is visible.
+            spaceMediaLibrary.classList.add('space-hidden');
+            await loadWallMessages({ forceRender: true });
+            requestAnimationFrame(() => {
+                jumpToWallMessage(messageId);
+            });
+        }
+
         async function downloadWallMediaItem(message) {
             let url = '';
             let filename = 'shared-memory';
@@ -5228,9 +5237,15 @@
                         const cached = wallImageCache.get(String(message.id));
                         if (cached) img.src = cached;
                         else loadWallImage(message.id).then(url => { if (url && img.isConnected) img.src = url; });
-                        img.addEventListener('click', async () => {
-                            const url = wallImageCache.get(String(message.id)) || await loadWallImage(message.id);
-                            if (url) openWallImage(url);
+                        img.addEventListener('click', () => openWallMediaInConversation(message.id));
+                        img.setAttribute('role', 'button');
+                        img.setAttribute('tabindex', '0');
+                        img.setAttribute('aria-label', 'Jump to this photo in the conversation');
+                        img.addEventListener('keydown', event => {
+                            if (event.key === 'Enter' || event.key === ' ') {
+                                event.preventDefault();
+                                openWallMediaInConversation(message.id);
+                            }
                         });
                         img.style.cursor = 'pointer';
                         thumb.appendChild(img);
@@ -5260,6 +5275,13 @@
                         video.preload = 'metadata';
                         loadWallVideo(message.id).then(url => { if (url && video.isConnected) video.src = url; });
                         thumb.appendChild(video);
+                        const jump = document.createElement('button');
+                        jump.type = 'button';
+                        jump.className = 'secondary-button space-media-download';
+                        jump.textContent = '↗ View in conversation';
+                        jump.setAttribute('aria-label', 'Jump to this video in the conversation');
+                        jump.addEventListener('click', () => openWallMediaInConversation(message.id));
+                        tile.appendChild(jump);
                     } else {
                         const audio = document.createElement('audio');
                         audio.controls = true;
