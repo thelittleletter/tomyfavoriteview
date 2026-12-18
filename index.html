@@ -2472,6 +2472,7 @@
                         <div class="space-call-mode-buttons">
                             <button class="primary-button space-call-start" type="button" id="spaceStartAudioCall">☎️ Voice call</button>
                             <button class="primary-button space-call-start" type="button" id="spaceStartVideoCall">📹 Video call</button>
+                            <button class="space-link-button" type="button" id="spaceEnableCallAlerts" title="Allow browser notifications for incoming calls">🔔 Enable call alerts</button>
                         </div>
                         <button class="space-link-button" type="button" id="spaceLogout">Log out</button>
                     </div>
@@ -3329,6 +3330,39 @@
         const callQualityText = document.getElementById('spaceCallQuality');
         const callHeartLayer = document.getElementById('spaceCallHeartLayer');
         const callRpc = (name, args) => callWallRpc(name, { p_token: wallToken, ...args });
+        const callAlertsButton = document.getElementById('spaceEnableCallAlerts');
+        const refreshCallAlertsButton = () => {
+            if (!callAlertsButton) return;
+            if (!('Notification' in window)) {
+                callAlertsButton.textContent = '🔕 Browser alerts unavailable';
+                callAlertsButton.disabled = true;
+                callAlertsButton.title = 'This browser does not support notifications.';
+                return;
+            }
+            const permission = Notification.permission;
+            callAlertsButton.textContent = permission === 'granted' ? '🔔 Call alerts enabled' : permission === 'denied' ? '🔕 Alerts blocked' : '🔔 Enable call alerts';
+            callAlertsButton.title = permission === 'denied'
+                ? 'Notifications are blocked. Allow them in your browser or installed web app settings.'
+                : 'Allow browser notifications for incoming calls while this page is open.';
+            callAlertsButton.disabled = permission === 'granted' || permission === 'denied';
+        };
+        if (callAlertsButton) {
+            refreshCallAlertsButton();
+            callAlertsButton.addEventListener('click', async () => {
+                if (!('Notification' in window)) return;
+                try {
+                    const permission = await Notification.requestPermission();
+                    refreshCallAlertsButton();
+                    spaceWallStatus.textContent = permission === 'granted'
+                        ? 'Call alerts are enabled on this browser. Keep the site open to receive incoming-call alerts.'
+                        : permission === 'denied'
+                            ? 'Notifications are blocked. You can allow them in your browser or installed web app settings.'
+                            : 'Notification permission was not changed.';
+                } catch (_) {
+                    spaceWallStatus.textContent = 'This browser could not request notification permission.';
+                }
+            });
+        }
         const updateCallDuration = () => {
             if (!wallCallStartedAt) return;
             const elapsed = Math.floor((Date.now() - wallCallStartedAt) / 1000);
@@ -3393,6 +3427,18 @@
             if (!visible) setCallFullscreen(false);
         };
         const callFullscreenButton = document.getElementById('spaceCallFullscreen');
+        let wallCallControlsHideTimer = null;
+        const clearCallControlsHideTimer = () => {
+            if (wallCallControlsHideTimer) clearTimeout(wallCallControlsHideTimer);
+            wallCallControlsHideTimer = null;
+        };
+        const scheduleCallControlsHide = () => {
+            clearCallControlsHideTimer();
+            if (!callPanel.classList.contains('is-fullscreen')) return;
+            wallCallControlsHideTimer = setTimeout(() => {
+                if (callPanel.classList.contains('is-fullscreen')) callPanel.classList.add('controls-hidden');
+            }, 4200);
+        };
         const setCallFullscreen = enabled => {
             const active = Boolean(enabled);
             callPanel.classList.toggle('is-fullscreen', active);
@@ -3401,13 +3447,25 @@
             callFullscreenButton.textContent = active ? '⤢ Exit full screen' : '⛶ Full screen';
             callFullscreenButton.setAttribute('aria-pressed', String(active));
             callFullscreenButton.title = active ? 'Return to the chat view' : 'Expand the call to full screen';
+            clearCallControlsHideTimer();
+            if (active) scheduleCallControlsHide();
         };
         callFullscreenButton.addEventListener('click', () => {
             setCallFullscreen(!callPanel.classList.contains('is-fullscreen'));
         });
         callPanel.addEventListener('click', event => {
-            if (!callPanel.classList.contains('is-fullscreen') || event.target.closest('button')) return;
+            if (!callPanel.classList.contains('is-fullscreen')) return;
+            if (event.target.closest('button')) {
+                scheduleCallControlsHide();
+                return;
+            }
+            const willShow = callPanel.classList.contains('controls-hidden');
             callPanel.classList.toggle('controls-hidden');
+            if (willShow) scheduleCallControlsHide();
+            else clearCallControlsHideTimer();
+        });
+        callPanel.querySelectorAll('.space-call-controls button, .space-call-heading button, .space-call-reactions button').forEach(button => {
+            button.addEventListener('click', scheduleCallControlsHide);
         });
         const callPipButton = document.getElementById('spaceCallPip');
         const supportsNativeCallPip = () => Boolean(
@@ -3634,7 +3692,9 @@
                         const offer = await wallPeerConnection.createOffer();
                         await wallPeerConnection.setLocalDescription(offer);
                         await sendCallSignal('offer', wallPeerConnection.localDescription.toJSON());
-                        callStatusText.textContent = 'Calling...'; startCallSignalPolling();
+                        callStatusText.textContent = 'Calling...';
+                        if (window.matchMedia('(max-width: 700px)').matches) setCallFullscreen(true);
+                        startCallSignalPolling();
                         clearInterval(wallCallPollTimer); wallCallPollTimer = null;
                     } else if (['declined','missed','ended'].includes(result.status)) {
                         callStatusText.textContent = result.status === 'missed' ? 'No answer.' : result.status === 'declined' ? 'Call declined.' : 'Call ended.';
@@ -3741,6 +3801,7 @@
                 callStatusText.textContent = wallCallType === 'audio' ? 'Starting your microphone...' : 'Starting your camera and microphone...';
                 callPanel.classList.toggle('audio-only', wallCallType === 'audio');
                 showCallPanel(true);
+                if (window.matchMedia('(max-width: 700px)').matches) setCallFullscreen(true);
                 await prepareCallMedia(); startCallSignalPolling();
             } catch (error) {
                 callStatusText.textContent = error.message || 'Could not accept the call.';
@@ -3846,6 +3907,7 @@
             wallPresencePollTimer = setInterval(loadWallPresence, 1200);
             if (wallCallPollTimer) clearInterval(wallCallPollTimer);
             wallCallPollTimer = setInterval(checkIncomingVideoCall, 1800);
+            refreshCallAlertsButton();
         }
 
         let wallLoadedMessages = [];
