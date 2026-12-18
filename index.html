@@ -946,8 +946,13 @@
         #spaceWallPanel.space-night-mode .space-more-menu-button { background:#292d36; border-color:#454a57; color:#f0c4cc; }
         #spaceWallPanel.space-night-mode .space-more-menu-item { background:#292d36; color:#e7e2e8; }
         #spaceWallPanel.space-night-mode .space-more-menu-item.active { background:#493743; border-color:#745363; color:#f0c4cc; }
+        /* Keep the settings dropdown visible despite legacy .space-more-menu display rules. */
+        #spaceWallPanel .space-more-menu.visible { display:block !important; }
+        #spaceWallPanel .space-more-menu.space-hidden { display:none !important; }
+        .space-more-menu-wrap { isolation:isolate; }
         @media(max-width:600px) {
             .space-more-menu { max-height:65vh; }
+            #spaceWallPanel .space-more-menu { position:absolute; right:0; top:44px; }
         }
         .space-management {
             display: flex; flex-wrap: wrap; align-items: center;
@@ -2530,7 +2535,7 @@
                             <button class="primary-button space-call-start" type="button" id="spaceStartVideoCall">📹 Video call</button>
                             <button class="space-link-button" type="button" id="spaceEnableCallAlerts" title="Allow browser notifications for incoming calls">🔔 Enable call alerts</button>
                             <div class="space-more-menu-wrap">
-                                <button type="button" class="space-more-menu-button" id="spaceMoreMenuButton" aria-label="More chat options" aria-expanded="false" aria-controls="spaceMoreMenu" onclick="(function(b){var m=document.getElementById('spaceMoreMenu');var open=m.classList.contains('space-hidden');m.classList.toggle('space-hidden',!open);b.setAttribute('aria-expanded',String(open));})(this)">⋮</button>
+                                <button type="button" class="space-more-menu-button" id="spaceMoreMenuButton" aria-label="More chat options" aria-expanded="false" aria-controls="spaceMoreMenu" onclick="(function(b){var m=document.getElementById('spaceMoreMenu');var open=!m.classList.contains('visible');m.classList.toggle('visible',open);m.classList.toggle('space-hidden',!open);b.setAttribute('aria-expanded',String(open));})(this)">⋮</button>
                                 <div class="space-more-menu space-hidden" id="spaceMoreMenu">
                                     <div class="space-more-menu-tabs" role="group" aria-label="Chat settings">
                                         <button type="button" class="space-more-menu-item active" data-space-menu-tab="nicknames">♡ Manage nicknames</button>
@@ -5870,6 +5875,7 @@
         document.addEventListener('click', event => {
             if (!spaceMoreMenu.contains(event.target) && !spaceMoreMenuButton.contains(event.target)) {
                 spaceMoreMenu.classList.add('space-hidden');
+                spaceMoreMenu.classList.remove('visible');
                 spaceMoreMenuButton.setAttribute('aria-expanded', 'false');
             }
         });
