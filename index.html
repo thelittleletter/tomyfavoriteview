@@ -916,6 +916,43 @@
             font: 13px 'DM Sans', sans-serif; line-height: 1.7;
         }
         .space-edited-label { color: var(--muted); font-size: 10px; font-style: italic; margin-left: 6px; }
+        .space-top-actions { position:relative; }
+        .space-more-menu-wrap { position:absolute; top:10px; right:12px; z-index:80; }
+        .space-more-menu-button {
+            width:38px; height:38px; display:grid; place-items:center;
+            border:1px solid #eadbd3; border-radius:50%; background:#fffaf6;
+            color:var(--dark-rose); font:700 25px/1 'DM Sans',sans-serif;
+            box-shadow:0 3px 12px rgba(70,50,40,.07);
+        }
+        .space-more-menu-button:hover, .space-more-menu-button[aria-expanded="true"] { background:#f6e9e6; }
+        .space-more-menu {
+            position:absolute; top:46px; right:0; width:min( min(360px, calc(100vw - 34px)), 360px);
+            max-height:min(70vh, 560px); overflow:auto; padding:10px;
+            border:1px solid #eadbd3; border-radius:15px; background:var(--white);
+            box-shadow:0 14px 38px rgba(60,40,35,.18);
+        }
+        .space-more-menu-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+        .space-more-menu-item {
+            min-height:39px; padding:7px 5px; border:1px solid transparent; border-radius:9px;
+            background:#f8f1ed; color:var(--ink); font:11px 'DM Sans',sans-serif;
+        }
+        .space-more-menu-item.active { border-color:#d9b8b8; background:#f2e2e1; color:#87565d; }
+        .space-more-menu-content { padding:12px 2px 3px; }
+        .space-more-menu-section > .space-help { margin:0 0 10px; }
+        .space-more-menu .space-management { display:block; margin:0; padding:0; border:0; background:transparent; }
+        .space-more-menu .space-management .space-actions { justify-content:flex-start; }
+        .space-more-menu .space-preferences { margin:0; padding:0; border:0; }
+        .space-more-menu .space-preferences > #spacePreferencesToggle { display:none; }
+        .space-more-menu #spacePreferencesPanel { display:block !important; }
+        .space-more-menu #changeNicknamePanel { margin:0 !important; }
+        #spaceWallPanel.space-night-mode .space-more-menu { background:#242832; border-color:#454a57; }
+        #spaceWallPanel.space-night-mode .space-more-menu-button { background:#292d36; border-color:#454a57; color:#f0c4cc; }
+        #spaceWallPanel.space-night-mode .space-more-menu-item { background:#292d36; color:#e7e2e8; }
+        #spaceWallPanel.space-night-mode .space-more-menu-item.active { background:#493743; border-color:#745363; color:#f0c4cc; }
+        @media(max-width:600px) {
+            .space-more-menu-wrap { top:8px; right:8px; }
+            .space-more-menu { max-height:65vh; }
+        }
         .space-management {
             display: flex; flex-wrap: wrap; align-items: center;
             justify-content: space-between; gap: 8px; margin: 0 0 14px;
@@ -2498,6 +2535,29 @@
                             <button class="space-link-button" type="button" id="spaceEnableCallAlerts" title="Allow browser notifications for incoming calls">🔔 Enable call alerts</button>
                         </div>
                         <button class="space-link-button" type="button" id="spaceLogout">Log out</button>
+                    </div>
+                </div>
+
+                <div class="space-more-menu-wrap">
+                    <button type="button" class="space-more-menu-button" id="spaceMoreMenuButton" aria-label="More chat options" aria-expanded="false" aria-controls="spaceMoreMenu">⋮</button>
+                    <div class="space-more-menu space-hidden" id="spaceMoreMenu">
+                        <div class="space-more-menu-tabs" role="group" aria-label="Chat settings">
+                            <button type="button" class="space-more-menu-item active" data-space-menu-tab="nicknames">♡ Manage nicknames</button>
+                            <button type="button" class="space-more-menu-item" data-space-menu-tab="chat">☷ Chat</button>
+                            <button type="button" class="space-more-menu-item" data-space-menu-tab="appearance">🎨 Appearance</button>
+                        </div>
+                        <div class="space-more-menu-content">
+                            <section class="space-more-menu-section" data-space-menu-section="nicknames">
+                                <p class="space-help">Choose the names shown in your shared chat.</p>
+                                <div id="spaceMenuNicknameMount"></div>
+                            </section>
+                            <section class="space-more-menu-section space-hidden" data-space-menu-section="chat">
+                                <div id="spaceMenuChatMount"></div>
+                            </section>
+                            <section class="space-more-menu-section space-hidden" data-space-menu-section="appearance">
+                                <div id="spaceMenuAppearanceMount"></div>
+                            </section>
+                        </div>
                     </div>
                 </div>
 
@@ -5741,6 +5801,42 @@
                 spaceSessionStatus.textContent = error.message || 'Unable to manage sessions right now.';
             } finally {
                 logoutOtherDevicesButton.disabled = false;
+            }
+        });
+        // Consolidate nickname, chat-management, and appearance controls under the top-right menu.
+        const spaceMoreMenuButton = document.getElementById('spaceMoreMenuButton');
+        const spaceMoreMenu = document.getElementById('spaceMoreMenu');
+        const spaceMenuNicknameMount = document.getElementById('spaceMenuNicknameMount');
+        const spaceMenuChatMount = document.getElementById('spaceMenuChatMount');
+        const spaceMenuAppearanceMount = document.getElementById('spaceMenuAppearanceMount');
+        const spaceMenuManagement = document.querySelector('.space-management');
+        const spaceMenuAppearance = document.querySelector('.space-preferences');
+        const spaceMenuNicknamePanel = document.getElementById('changeNicknamePanel');
+        const spaceMenuNicknameTrigger = document.getElementById('showChangeNickname');
+        if (spaceMenuManagement) {
+            spaceMenuManagement.querySelector('#showChangeNickname')?.remove();
+            spaceMenuChatMount.appendChild(spaceMenuManagement);
+        }
+        if (spaceMenuAppearance) spaceMenuAppearanceMount.appendChild(spaceMenuAppearance);
+        if (spaceMenuNicknamePanel) spaceMenuNicknameMount.appendChild(spaceMenuNicknamePanel);
+        spaceMoreMenuButton.addEventListener('click', () => {
+            const opening = spaceMoreMenu.classList.contains('space-hidden');
+            spaceMoreMenu.classList.toggle('space-hidden', !opening);
+            spaceMoreMenuButton.setAttribute('aria-expanded', String(opening));
+        });
+        spaceMoreMenu.querySelectorAll('[data-space-menu-tab]').forEach(tab => {
+            tab.addEventListener('click', () => {
+                const name = tab.dataset.spaceMenuTab;
+                spaceMoreMenu.querySelectorAll('[data-space-menu-tab]').forEach(item => item.classList.toggle('active', item === tab));
+                spaceMoreMenu.querySelectorAll('[data-space-menu-section]').forEach(section => section.classList.toggle('space-hidden', section.dataset.spaceMenuSection !== name));
+                if (name === 'nicknames' && spaceMenuNicknameTrigger) spaceMenuNicknameTrigger.click();
+                if (name === 'appearance') document.getElementById('spacePreferencesToggle')?.click();
+            });
+        });
+        document.addEventListener('click', event => {
+            if (!spaceMoreMenu.contains(event.target) && !spaceMoreMenuButton.contains(event.target)) {
+                spaceMoreMenu.classList.add('space-hidden');
+                spaceMoreMenuButton.setAttribute('aria-expanded', 'false');
             }
         });
         initializeWorkspaceGate();
