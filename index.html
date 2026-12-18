@@ -1918,6 +1918,9 @@
         #spaceWallPanel.space-night-mode .space-sticker-option{background:#292d36;border-color:#4b4653}
         @media(max-width:520px){.space-media-library{padding:7px}.space-media-library-card{padding:12px;max-height:94vh}.space-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.space-media-thumb{height:105px}}
 
+
+        .space-file-download{max-width:100%;text-decoration:none;gap:8px}
+        .space-file-download:hover{text-decoration:underline}
 </style>
 </head>
 
@@ -2607,12 +2610,14 @@
                             </div>
                             <button class="space-composer-menu-action space-composer-attach-inline" type="button" id="spaceMenuAttachPhoto" aria-label="Add photo" title="Add photo">🖼️ <span>Photo</span></button>
                             <button class="space-composer-menu-action space-composer-attach-inline" type="button" id="spaceMenuAttachVideo" aria-label="Add video" title="Add video">🎥 <span>Video</span></button>
+                            <button class="space-composer-menu-action space-composer-attach-inline" type="button" id="spaceMenuAttachFile" aria-label="Attach a file or GIF" title="Attach a file or GIF">📎 <span>File / GIF</span></button>
                             <button class="space-composer-menu-action space-composer-attach-inline" type="button" id="spaceMenuVoiceMessage" aria-label="Record voice message" title="Record voice message">🎙️ <span>Voice</span></button>
                         </div>
                     </div>
                     <div class="space-hidden" aria-hidden="true">
                         <input id="spaceImageInput" type="file" accept="image/*">
                         <input id="spaceVideoInput" type="file" accept="video/mp4,video/quicktime,video/webm">
+                        <input id="spaceFileInput" type="file" accept=".gif,.pdf,.txt,.rtf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,image/gif,application/pdf,text/plain,application/rtf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/zip,application/x-zip-compressed">
                     </div>
                     <p class="space-help">Photos are resized before sending (up to 600 KB). Videos up to 50 MB (MP4, MOV, WebM).</p>
                     <div id="spaceAttachmentPreview" class="space-attach-preview space-hidden">
@@ -2624,6 +2629,10 @@
                         <video id="spaceVideoPreviewPlayer" controls playsinline muted></video>
                         <input id="spaceVideoCaption" type="text" maxlength="180" placeholder="Add a video caption (optional)">
                         <button class="space-link-button" id="removeSpaceVideo" type="button">Remove</button>
+                    </div>
+                    <div id="spaceFilePreview" class="space-attach-preview space-hidden">
+                        <p id="spaceFilePreviewName" class="space-help"></p>
+                        <button class="space-link-button" id="removeSpaceFile" type="button">Remove file</button>
                     </div>
                     <div id="spaceAudioPreview" class="space-attach-preview space-hidden">
                         <audio id="spaceAudioPreviewPlayer" controls></audio>
@@ -3089,6 +3098,7 @@
         let wallSelectedVideoFile = null;
         let wallSelectedVideoUrl = null;
         let wallSelectedAudioFile = null;
+        let wallSelectedFile = null;
         let wallSelectedAudioUrl = null;
         let wallAudioRecorder = null;
         let wallAudioStream = null;
@@ -3099,6 +3109,7 @@
         let wallAudioCache = new Map();
         let wallImageCache = new Map();
         let wallVideoCache = new Map();
+        let wallFileCache = new Map();
         let wallPresencePollBusy = false;
         let wallReplyTo = null;
         let wallEditingMessageId = null;
@@ -4160,7 +4171,7 @@
                     sticker.setAttribute('aria-label', 'Sticker ' + stickerMatch[1]);
                     card.appendChild(sticker);
                 }
-                if (message.body && message.body !== 'Photo' && message.body !== 'Video' && !stickerMatch) {
+                if (message.body && !['Photo','Video','File','GIF'].includes(message.body) && !stickerMatch) {
                     const body = document.createElement('p');
                     body.className = 'space-message-body';
                     body.textContent = message.body;
@@ -4187,6 +4198,39 @@
                             else audioStatus.textContent = 'Unable to load this voice message. Please refresh the chat.';
                         });
                     }
+                } else if (message.body === 'File' || message.body === 'GIF') {
+                    const fileStatus = document.createElement('p');
+                    fileStatus.className = 'space-video-loading';
+                    fileStatus.textContent = message.body === 'GIF' ? 'Loading GIF…' : 'Preparing file…';
+                    card.appendChild(fileStatus);
+                    loadWallFile(message.id).then(file => {
+                        if (!fileStatus.isConnected) return;
+                        if (!file) { fileStatus.textContent = 'Unable to load this file. Please refresh the chat.'; return; }
+                        fileStatus.remove();
+                        if (file.mime === 'image/gif') {
+                            const gif = document.createElement('img');
+                            gif.className = 'space-message-media';
+                            gif.alt = file.name;
+                            gif.src = file.url;
+                            gif.addEventListener('click', () => openWallImage(file.url));
+                            card.insertBefore(gif, fileStatus.parentNode === card ? fileStatus : card.lastChild);
+                        } else {
+                            const link = document.createElement('a');
+                            link.className = 'space-file-download';
+                            link.href = file.url;
+                            link.target = '_blank';
+                            link.rel = 'noopener';
+                            link.download = file.name;
+                            link.textContent = '📎 ' + file.name + ' · ' + (file.size / 1024 / 1024).toFixed(2) + ' MB · Download';
+                            link.style.display = 'inline-flex';
+                            link.style.padding = '10px 12px';
+                            link.style.borderRadius = '10px';
+                            link.style.background = 'rgba(197,143,145,.12)';
+                            link.style.color = 'inherit';
+                            link.style.overflowWrap = 'anywhere';
+                            card.insertBefore(link, card.lastChild);
+                        }
+                    });
                 } else if (message.body === 'Video') {
                     const existingVideo = existingVideos.get(String(message.id));
                     if (existingVideo) {
@@ -4674,6 +4718,51 @@
             spaceVideoPreviewPlayer.load();
             spaceVideoPreview.classList.add('space-hidden');
         }
+
+        function clearWallFile() {
+            wallSelectedFile = null;
+            const input = document.getElementById('spaceFileInput');
+            if (input) input.value = '';
+            const preview = document.getElementById('spaceFilePreview');
+            const name = document.getElementById('spaceFilePreviewName');
+            if (name) name.textContent = '';
+            if (preview) preview.classList.add('space-hidden');
+        }
+
+        async function uploadWallFile(file, parentId) {
+            const formData = new FormData();
+            formData.append('token', wallToken);
+            formData.append('file', file, file.name);
+            if (parentId !== null && parentId !== undefined) formData.append('parent_id', String(parentId));
+            const response = await fetch(SUPABASE_URL + '/functions/v1/upload-chat-file', {
+                method: 'POST',
+                headers: { 'apikey': SUPABASE_PUBLISHABLE_KEY, 'Authorization': 'Bearer ' + SUPABASE_PUBLISHABLE_KEY },
+                body: formData
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result.ok) throw new Error(result.error || 'Unable to upload this file.');
+            return result;
+        }
+
+        async function loadWallFile(messageId) {
+            const key = String(messageId);
+            const cached = wallFileCache.get(key);
+            if (cached && cached.expiresAt > Date.now() + 15000) return cached;
+            if (!wallToken) return null;
+            try {
+                const response = await fetch(SUPABASE_URL + '/functions/v1/get-chat-file', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_PUBLISHABLE_KEY, 'Authorization': 'Bearer ' + SUPABASE_PUBLISHABLE_KEY },
+                    body: JSON.stringify({ token: wallToken, message_id: Number(messageId) })
+                });
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok || !result.ok || !result.file_url) throw new Error(result.error || 'File unavailable.');
+                const file = { url: result.file_url, name: result.file_name || 'Shared file', mime: result.mime_type || '', size: Number(result.file_size) || 0, expiresAt: Date.now() + (Math.max(30, Number(result.expires_in || 300) - 20) * 1000) };
+                wallFileCache.set(key, file);
+                return file;
+            } catch (error) { return null; }
+        }
+
         function clearWallAttachment() {
             wallSelectedImageData = null;
             spaceImageInput.value = '';
@@ -4695,6 +4784,8 @@
                 return;
             }
             clearWallVideo();
+            clearWallAudio();
+            clearWallFile();
             try {
                 const image = await new Promise((resolve, reject) => {
                     const img = new Image();
@@ -4727,6 +4818,40 @@
             }
         });
 
+
+        const spaceFileInput = document.getElementById('spaceFileInput');
+        document.getElementById('spaceMenuAttachFile').addEventListener('click', () => spaceFileInput.click());
+        document.getElementById('removeSpaceFile').addEventListener('click', clearWallFile);
+        spaceFileInput.addEventListener('change', () => {
+            const file = spaceFileInput.files && spaceFileInput.files[0];
+            if (!file) return;
+            const allowed = new Set([
+                'image/gif','application/pdf','text/plain','application/rtf','application/msword',
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                'application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation',
+                'application/zip','application/x-zip-compressed'
+            ]);
+            if (!allowed.has(file.type)) {
+                spaceWallStatus.textContent = 'That file type is not supported. Choose a GIF, PDF, Office document, text file, or ZIP.';
+                clearWallFile();
+                return;
+            }
+            if (!file.size || file.size > 25 * 1024 * 1024) {
+                spaceWallStatus.textContent = 'Choose a file smaller than or equal to 25 MB.';
+                clearWallFile();
+                return;
+            }
+            clearWallAttachment();
+            clearWallVideo();
+            clearWallAudio();
+            wallSelectedFile = file;
+            const label = document.getElementById('spaceFilePreviewName');
+            label.textContent = (file.type === 'image/gif' ? '🎞️ GIF · ' : '📎 ') + file.name + ' · ' + (file.size / 1024 / 1024).toFixed(2) + ' MB';
+            document.getElementById('spaceFilePreview').classList.remove('space-hidden');
+            spaceWallStatus.textContent = 'File ready to send. ♡';
+        });
+
         spaceVideoInput.addEventListener('change', () => {
             const file = spaceVideoInput.files && spaceVideoInput.files[0];
             if (!file) return;
@@ -4742,6 +4867,8 @@
                 return;
             }
             clearWallAttachment();
+            clearWallAudio();
+            clearWallFile();
             wallSelectedVideoFile = file;
             wallSelectedVideoUrl = URL.createObjectURL(file);
             spaceVideoPreviewPlayer.src = wallSelectedVideoUrl;
@@ -4981,7 +5108,7 @@
 
         function getWallMediaItems() {
             return wallLoadedMessages.filter(message =>
-                message.has_attachment || message.has_video || message.body === 'Voice message'
+                message.has_attachment || message.has_video || message.body === 'Voice message' || message.body === 'File' || message.body === 'GIF'
             );
         }
 
@@ -5014,7 +5141,7 @@
                     thumb.className = 'space-media-thumb';
                     const label = document.createElement('div');
                     label.className = 'space-media-label';
-                    label.textContent = message.body === 'Voice message' ? '🎙️ Voice message' : message.body === 'Video' ? '🎬 Video' : '📷 Photo';
+                    label.textContent = message.body === 'Voice message' ? '🎙️ Voice message' : message.body === 'Video' ? '🎬 Video' : message.body === 'File' ? '📎 File' : message.body === 'GIF' ? '🎞️ GIF' : '📷 Photo';
                     if (message.attachment_caption) label.textContent += ' · ' + message.attachment_caption;
                     if (message.has_attachment) {
                         const img = document.createElement('img');
@@ -5029,6 +5156,24 @@
                         });
                         img.style.cursor = 'pointer';
                         thumb.appendChild(img);
+                    } else if (message.body === 'GIF' || message.body === 'File') {
+                        thumb.textContent = message.body === 'GIF' ? '🎞️' : '📎';
+                        thumb.style.display = 'grid';
+                        thumb.style.placeItems = 'center';
+                        thumb.style.fontSize = '42px';
+                        loadWallFile(message.id).then(file => {
+                            if (!file || !thumb.isConnected) return;
+                            if (file.mime === 'image/gif') {
+                                const gif = document.createElement('img');
+                                gif.className = 'space-media-thumb';
+                                gif.src = file.url;
+                                gif.alt = file.name;
+                                thumb.replaceChildren(gif);
+                            } else {
+                                thumb.textContent = '📎';
+                                label.textContent = file.name + ' · ' + (file.size / 1024 / 1024).toFixed(2) + ' MB';
+                            }
+                        });
                     } else if (message.has_video) {
                         const video = document.createElement('video');
                         video.className = 'space-media-thumb';
@@ -5142,6 +5287,8 @@
             if (message.body === 'Voice message') return '🎙️ Voice message';
             if (typeof message.body === 'string' && message.body.startsWith('[[sticker:')) return '✨ Sticker';
             if (message.body === 'Video') return message.attachment_caption ? '🎬 ' + message.attachment_caption : '🎬 Video';
+            if (message.body === 'GIF') return '🎞️ GIF';
+            if (message.body === 'File') return '📎 Shared file';
             if (message.body && message.body !== 'Photo') return message.body;
             if (message.attachment_caption) return '📷 ' + message.attachment_caption;
             if (message.has_attachment) return '📷 Photo';
@@ -5188,7 +5335,7 @@
             if (!wallToken || spaceSendButton.disabled) return;
             const input = document.getElementById('spaceMessageInput');
             const body = input.value.trim();
-            if (!body && !wallSelectedImageData && !wallSelectedVideoFile && !wallSelectedAudioFile) return;
+            if (!body && !wallSelectedImageData && !wallSelectedVideoFile && !wallSelectedAudioFile && !wallSelectedFile) return;
             spaceSendButton.disabled = true;
             spaceSendButton.innerHTML = '&#8230;';
             spaceWallStatus.textContent = '';
@@ -5196,6 +5343,8 @@
                 let result;
                 if (wallSelectedAudioFile) {
                     result = await uploadWallAudio(wallSelectedAudioFile, wallAudioDurationSeconds, wallReplyTo);
+                } else if (wallSelectedFile) {
+                    result = await uploadWallFile(wallSelectedFile, wallReplyTo);
                 } else if (wallSelectedVideoFile) {
                     result = await uploadWallVideo(wallSelectedVideoFile, spaceVideoCaption.value.trim(), wallReplyTo);
                 } else if (wallSelectedImageData) {
@@ -5215,6 +5364,7 @@
                 clearWallAttachment();
                 clearWallVideo();
                 clearWallAudio();
+                clearWallFile();
                 clearWallReply();
                 wallIsTyping = false;
                 if (wallTypingTimer) clearTimeout(wallTypingTimer);
