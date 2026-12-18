@@ -5877,8 +5877,8 @@
         if (spaceMenuAppearance) spaceMenuAppearanceMount.appendChild(spaceMenuAppearance);
         if (spaceMenuNicknamePanel) spaceMenuNicknameMount.appendChild(spaceMenuNicknamePanel);
         if (spaceMenuMediaButton && spaceMenuMediaMount) {
-            spaceMenuMediaMount.appendChild(spaceMenuMediaButton);
             const oldMediaActions = spaceMenuMediaButton.parentElement;
+            spaceMenuMediaMount.appendChild(spaceMenuMediaButton);
             if (oldMediaActions && oldMediaActions.classList.contains('space-actions') && !oldMediaActions.children.length) oldMediaActions.remove();
         }
         spaceMoreMenu.querySelectorAll('[data-space-menu-tab]').forEach(tab => {
