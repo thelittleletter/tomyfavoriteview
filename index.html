@@ -1896,6 +1896,10 @@
         .space-media-library-head h3{margin:0;font-family:'Playfair Display',serif}
         .space-media-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 14px}
         .space-media-toolbar input,.space-media-toolbar select{min-width:0;max-width:100%;padding:9px 10px;border:1px solid #d8c5c6;border-radius:10px;background:transparent;color:inherit}
+        .space-media-toolbar input[type="search"]{flex:1 1 180px}
+        .space-media-download{font-size:12px;padding:7px 9px;text-align:center}
+        .space-media-tile .space-media-download{display:block;text-decoration:none;border:1px solid #d9c9c1;border-radius:30px;color:inherit;background:transparent}
+        .space-media-tile .space-media-download:hover{background:rgba(197,143,145,.12)}
         .space-media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
         .space-media-tile{min-width:0;border:1px solid rgba(197,143,145,.35);border-radius:13px;padding:9px;background:rgba(197,143,145,.06);display:flex;flex-direction:column;gap:7px}
         .space-media-thumb{width:100%;height:120px;object-fit:cover;border-radius:9px;background:#eee}
@@ -2662,6 +2666,10 @@
             <p class="space-help">Browse photos, videos, and voice messages you've shared. Save favorites together in albums.</p>
             <div class="space-media-toolbar">
                 <select id="spaceMediaAlbumSelect" aria-label="Filter by album"><option value="">All shared media</option></select>
+                <select id="spaceMediaTypeFilter" aria-label="Filter by media type">
+                    <option value="all">All types</option><option value="photo">Photos</option><option value="video">Videos</option><option value="file">Files &amp; GIFs</option><option value="voice">Voice messages</option>
+                </select>
+                <input id="spaceMediaSearch" type="search" maxlength="100" placeholder="Search captions…" aria-label="Search shared media">
                 <select id="spaceAddToAlbumSelect" aria-label="Choose an album to add media to"><option value="">Add to album…</option></select>
                 <input id="spaceNewAlbumName" type="text" maxlength="40" placeholder="New album name" aria-label="New album name">
                 <button type="button" class="primary-button" id="spaceCreateAlbum">Create album</button>
@@ -5118,6 +5126,43 @@
             );
         }
 
+        function getWallMediaKind(message) {
+            if (message.has_attachment) return 'photo';
+            if (message.has_video || message.body === 'Video') return 'video';
+            if (message.body === 'Voice message') return 'voice';
+            return 'file';
+        }
+
+        async function downloadWallMediaItem(message) {
+            let url = '';
+            let filename = 'shared-memory';
+            if (message.has_attachment) {
+                url = wallImageCache.get(String(message.id)) || await loadWallImage(message.id);
+                filename += '.jpg';
+            } else if (message.has_video || message.body === 'Video') {
+                url = await loadWallVideo(message.id);
+                filename += '.mp4';
+            } else if (message.body === 'Voice message') {
+                url = await loadWallAudio(message.id);
+                filename += '.m4a';
+            } else {
+                const file = await loadWallFile(message.id);
+                if (file) { url = file.url; filename = file.name || filename; }
+            }
+            if (!url) {
+                spaceMediaLibraryStatus.textContent = 'This media could not be prepared for saving. Please try again.';
+                return;
+            }
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            link.target = '_blank';
+            link.rel = 'noopener';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        }
+
         async function renderWallMediaLibrary() {
             if (!wallToken) return;
             spaceMediaLibraryGrid.replaceChildren();
@@ -5134,9 +5179,18 @@
                 } else {
                     wallActiveAlbumItems = null;
                 }
-                items = items.slice().reverse();
+                const typeFilter = document.getElementById('spaceMediaTypeFilter').value;
+                const query = document.getElementById('spaceMediaSearch').value.trim().toLocaleLowerCase();
+                items = items.filter(message => {
+                    const kind = getWallMediaKind(message);
+                    const typeMatches = typeFilter === 'all' || kind === typeFilter;
+                    const searchable = [message.body || '', message.attachment_caption || '', message.author || ''].join(' ').toLocaleLowerCase();
+                    return typeMatches && (!query || searchable.includes(query));
+                }).slice().reverse();
                 if (!items.length) {
-                    spaceMediaLibraryStatus.textContent = selectedAlbum ? 'This album is empty. Add a photo or video from the shared gallery.' : 'No shared photos, videos, or voice messages yet.';
+                    spaceMediaLibraryStatus.textContent = query || typeFilter !== 'all'
+                        ? 'No shared items match those filters.'
+                        : selectedAlbum ? 'This album is empty. Add a photo or video from the shared gallery.' : 'No shared photos, videos, files, or voice messages yet.';
                     return;
                 }
                 spaceMediaLibraryStatus.textContent = items.length + (items.length === 1 ? ' shared item' : ' shared items');
@@ -5147,7 +5201,8 @@
                     thumb.className = 'space-media-thumb';
                     const label = document.createElement('div');
                     label.className = 'space-media-label';
-                    label.textContent = message.body === 'Voice message' ? '🎙️ Voice message' : message.body === 'Video' ? '🎬 Video' : message.body === 'File' ? '📎 File' : message.body === 'GIF' ? '🎞️ GIF' : '📷 Photo';
+                    const kind = getWallMediaKind(message);
+                    label.textContent = kind === 'voice' ? '🎙️ Voice message' : kind === 'video' ? '🎬 Video' : kind === 'file' ? (message.body === 'GIF' ? '🎞️ GIF' : '📎 File') : '📷 Photo';
                     if (message.attachment_caption) label.textContent += ' · ' + message.attachment_caption;
                     if (message.has_attachment) {
                         const img = document.createElement('img');
@@ -5162,7 +5217,7 @@
                         });
                         img.style.cursor = 'pointer';
                         thumb.appendChild(img);
-                    } else if (message.body === 'GIF' || message.body === 'File') {
+                    } else if (kind === 'file') {
                         thumb.textContent = message.body === 'GIF' ? '🎞️' : '📎';
                         thumb.style.display = 'grid';
                         thumb.style.placeItems = 'center';
@@ -5180,7 +5235,7 @@
                                 label.textContent = file.name + ' · ' + (file.size / 1024 / 1024).toFixed(2) + ' MB';
                             }
                         });
-                    } else if (message.has_video) {
+                    } else if (kind === 'video') {
                         const video = document.createElement('video');
                         video.className = 'space-media-thumb';
                         video.controls = true;
@@ -5197,6 +5252,12 @@
                         thumb.appendChild(audio);
                     }
                     tile.append(thumb, label);
+                    const download = document.createElement('button');
+                    download.type = 'button';
+                    download.className = 'secondary-button space-media-download';
+                    download.textContent = '↓ Save / download';
+                    download.addEventListener('click', () => downloadWallMediaItem(message));
+                    tile.appendChild(download);
                     if (selectedAlbum) {
                         const remove = document.createElement('button');
                         remove.type = 'button';
@@ -5244,6 +5305,8 @@
             if (event.target === spaceMediaLibrary) spaceMediaLibrary.classList.add('space-hidden');
         });
         spaceMediaAlbumSelect.addEventListener('change', renderWallMediaLibrary);
+        document.getElementById('spaceMediaTypeFilter').addEventListener('change', renderWallMediaLibrary);
+        document.getElementById('spaceMediaSearch').addEventListener('input', renderWallMediaLibrary);
         document.getElementById('spaceCreateAlbum').addEventListener('click', async () => {
             const input = document.getElementById('spaceNewAlbumName');
             const name = input.value.trim();
