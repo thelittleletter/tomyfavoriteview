@@ -3771,9 +3771,17 @@
                 }
                 if (result.current_user_id) wallCurrentUserId = result.current_user_id;
                 const chatItems = Array.isArray(result.messages) ? result.messages.slice() : [];
-                wallLoadedMessages = chatItems;
                 if (historyResult.ok && Array.isArray(historyResult.events)) chatItems.push(...historyResult.events);
                 chatItems.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+                wallLoadedMessages = chatItems;
+                updateWallMessageSearch();
+
+                // Do not replace chat DOM while an edit form is open.
+                if (wallEditingMessageId !== null) return;
+
+                const nextSnapshot = JSON.stringify(chatItems);
+                if (!options.forceRender && nextSnapshot === wallRenderedSnapshot) return;
+                wallRenderedSnapshot = nextSnapshot;
                 renderWallMessages(chatItems, options.forceBottom === true);
             } catch (error) {
                 spaceWallStatus.textContent = error.message || 'Unable to load messages.';
@@ -3781,13 +3789,21 @@
             }
         }
 
+        let wallRenderedSnapshot = null;
+
         function renderWallMessages(messages, forceBottom = false) {
+            // Preserve the visible message as an anchor when the list genuinely changes.
+            const previousScrollTop = spaceMessages.scrollTop;
+            const visibleCards = Array.from(spaceMessages.querySelectorAll('.space-message'));
+            const anchorCard = visibleCards.find(card => card.getBoundingClientRect().bottom > spaceMessages.getBoundingClientRect().top);
+            const anchorId = anchorCard?.dataset.messageId || null;
+            const anchorOffset = anchorCard ? anchorCard.getBoundingClientRect().top - spaceMessages.getBoundingClientRect().top : 0;
+
             // Keep existing video DOM nodes across message refreshes so playback is never reset by chat polling.
             const existingVideos = new Map(
                 Array.from(spaceMessages.querySelectorAll('video[data-message-id]'))
                     .map(video => [video.dataset.messageId, video])
             );
-            const previousScrollTop = spaceMessages.scrollTop;
             const wasNearBottom = spaceMessages.scrollHeight - spaceMessages.scrollTop - spaceMessages.clientHeight < 70;
             spaceMessages.replaceChildren();
             if (!messages.length) {
@@ -4031,8 +4047,19 @@
 
                 spaceMessages.appendChild(card);
             });
-            if (forceBottom || wasNearBottom) spaceMessages.scrollTop = spaceMessages.scrollHeight;
-            else spaceMessages.scrollTop = previousScrollTop;
+            if (forceBottom || wasNearBottom) {
+                spaceMessages.scrollTop = spaceMessages.scrollHeight;
+            } else if (anchorId) {
+                const restoredAnchor = spaceMessages.querySelector('[data-message-id="' + anchorId.replace(/[^0-9]/g, '') + '"]');
+                if (restoredAnchor) {
+                    const newOffset = restoredAnchor.getBoundingClientRect().top - spaceMessages.getBoundingClientRect().top;
+                    spaceMessages.scrollTop += newOffset - anchorOffset;
+                } else {
+                    spaceMessages.scrollTop = previousScrollTop;
+                }
+            } else {
+                spaceMessages.scrollTop = previousScrollTop;
+            }
             updateSpaceScrollButton();
         }
 
@@ -4410,6 +4437,7 @@
             cancel.disabled = false;
             cancel.addEventListener('click', () => {
                 wallEditingMessageId = null;
+                wallRenderedSnapshot = null;
                 loadWallMessages();
             });
             form.addEventListener('submit', async event => {
