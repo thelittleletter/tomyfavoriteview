@@ -2543,6 +2543,22 @@
                                             <div id="spaceMenuNicknameMount"></div>
                                         </section>
                                         <section class="space-more-menu-section space-hidden" data-space-menu-section="chat">
+                                            <div class="space-preference-group" style="margin-bottom:12px;">
+                                                <label for="spaceQuickSendEmoji">Empty-message button emoji</label>
+                                                <select id="spaceQuickSendEmoji">
+                                                    <option value="❤️">❤️ Red heart</option>
+                                                    <option value="😊">😊 Smiling face</option>
+                                                    <option value="😘">😘 Kiss</option>
+                                                    <option value="🥰">🥰 Smiling with hearts</option>
+                                                    <option value="😂">😂 Laughing</option>
+                                                    <option value="😍">😍 Heart eyes</option>
+                                                    <option value="👍">👍 Thumbs up</option>
+                                                    <option value="💕">💕 Two hearts</option>
+                                                    <option value="🥹">🥹 Holding back tears</option>
+                                                    <option value="🔥">🔥 Fire</option>
+                                                </select>
+                                                <p class="space-help" id="spaceQuickSendEmojiStatus" role="status" aria-live="polite">Tap the emoji button beside the message box to send it instantly.</p>
+                                            </div>
                                             <div id="spaceMenuChatMount"></div>
                                         </section>
                                         <section class="space-more-menu-section space-hidden" data-space-menu-section="appearance">
@@ -4743,7 +4759,32 @@
         document.addEventListener('keydown', event => { if (event.key === 'Escape') closeWallImage(); });
 
         const spaceMessageInput = document.getElementById('spaceMessageInput');
-        spaceMessageInput.addEventListener('input', scheduleWallTyping);
+        const spaceQuickSendEmoji = document.getElementById('spaceQuickSendEmoji');
+        const spaceQuickSendEmojiStatus = document.getElementById('spaceQuickSendEmojiStatus');
+        const quickSendEmojiChoices = ['❤️','😊','😘','🥰','😂','😍','👍','💕','🥹','🔥'];
+        let quickSendEmoji = '❤️';
+        try {
+            const savedQuickSendEmoji = localStorage.getItem('ourLittleSpaceQuickSendEmoji');
+            if (quickSendEmojiChoices.includes(savedQuickSendEmoji)) quickSendEmoji = savedQuickSendEmoji;
+        } catch (error) { /* Keep the default emoji for this visit. */ }
+        spaceQuickSendEmoji.value = quickSendEmoji;
+        const updateQuickSendButton = () => {
+            const hasText = Boolean(spaceMessageInput.value.trim());
+            spaceSendButton.textContent = hasText ? '➤' : quickSendEmoji;
+            spaceSendButton.setAttribute('aria-label', hasText ? 'Send message' : 'Send ' + quickSendEmoji);
+            spaceSendButton.title = hasText ? 'Send message' : 'Send ' + quickSendEmoji;
+        };
+        updateQuickSendButton();
+        spaceQuickSendEmoji.addEventListener('change', () => {
+            quickSendEmoji = quickSendEmojiChoices.includes(spaceQuickSendEmoji.value) ? spaceQuickSendEmoji.value : '❤️';
+            try { localStorage.setItem('ourLittleSpaceQuickSendEmoji', quickSendEmoji); } catch (error) {}
+            updateQuickSendButton();
+            spaceQuickSendEmojiStatus.textContent = 'Your quick-send emoji has been saved on this device. ' + quickSendEmoji;
+        });
+        spaceMessageInput.addEventListener('input', () => {
+            scheduleWallTyping();
+            updateQuickSendButton();
+        });
 
         // Emoji picker: keep the panel inside the visible screen on phones and desktops.
         const spaceEmojiToggle = document.getElementById('spaceEmojiToggle');
@@ -5674,8 +5715,10 @@
             event.preventDefault();
             if (!wallToken || spaceSendButton.disabled) return;
             const input = document.getElementById('spaceMessageInput');
-            const body = input.value.trim();
-            if (!body && !wallSelectedImageData && !wallSelectedVideoFile && !wallSelectedAudioFile && !wallSelectedFile) return;
+            let body = input.value.trim();
+            if (!body && !wallSelectedImageData && !wallSelectedVideoFile && !wallSelectedAudioFile && !wallSelectedFile) {
+                body = quickSendEmoji;
+            }
             spaceSendButton.disabled = true;
             spaceSendButton.innerHTML = '&#8230;';
             spaceWallStatus.textContent = '';
@@ -5701,6 +5744,7 @@
                 }
                 if (!result.ok) throw new Error(result.error || 'Your message could not be sent.');
                 input.value = '';
+                updateQuickSendButton();
                 clearWallAttachment();
                 clearWallVideo();
                 clearWallAudio();
@@ -5715,7 +5759,7 @@
                 showAppError(spaceWallStatus.textContent, () => spaceMessageForm.requestSubmit());
             } finally {
                 spaceSendButton.disabled = false;
-                spaceSendButton.innerHTML = '&#10148;';
+                updateQuickSendButton();
             }
         });
 
