@@ -4151,7 +4151,7 @@
                     return;
                 }
 
-                const stickerMatch = typeof message.body === 'string' ? message.body.match(/^\\[\\[sticker:(.+)\\]\\]$/) : null;
+                const stickerMatch = typeof message.body === 'string' ? message.body.match(/^\[\[sticker:(.+)\]\]$/) : null;
                 if (stickerMatch) {
                     const sticker = document.createElement('div');
                     sticker.className = 'space-sticker-message';
