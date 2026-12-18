@@ -973,8 +973,19 @@
         #spaceLocalVideo { position:absolute; right:10px; bottom:10px; width:min(30%,180px); border:2px solid #fff; aspect-ratio:4/3; }
         .space-call-controls { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:12px; }
         .space-call-end { border:0; border-radius:999px; padding:9px 16px; background:#b94355; color:white; cursor:pointer; }
-        .space-incoming-call { margin:12px 0; padding:14px; border:1px solid #e7c8ce; border-radius:14px; background:#fff3f4; }
-        .space-incoming-call p { margin:6px 0 12px; font-size:13px; }
+        .space-incoming-call { position:fixed; z-index:10050; left:50%; top:50%; transform:translate(-50%,-50%); width:min( min(92vw, 390px), calc(100vw - 28px)); box-sizing:border-box; margin:0; padding:28px 22px 22px; border:1px solid #e7c8ce; border-radius:24px; background:linear-gradient(145deg,#fff8f8,#ffe9ed); color:#49343d; box-shadow:0 24px 80px rgba(40,18,28,.34),0 0 0 100vmax rgba(25,15,23,.58); text-align:center; animation:spaceIncomingPop .28s cubic-bezier(.2,.85,.25,1.2) both; }
+        .space-incoming-call::before { content:'♡'; display:grid; place-items:center; width:66px; height:66px; margin:0 auto 14px; border-radius:50%; background:#f4dce2; color:#a75f72; font-size:34px; animation:spaceIncomingPulse 1.4s ease-in-out infinite; }
+        .space-incoming-call strong { display:block; font-size:20px; letter-spacing:.01em; }
+        .space-incoming-call p { margin:8px 0 22px; font-size:14px; }
+        .space-incoming-call .space-actions { display:flex; justify-content:center; gap:12px; }
+        .space-incoming-call .space-actions button { min-width:116px; min-height:46px; border-radius:999px; }
+        .space-incoming-call #spaceAcceptCall { background:#32865b; border-color:#32865b; }
+        .space-incoming-call #spaceDeclineCall { background:#b94355; border-color:#b94355; color:#fff; }
+        @keyframes spaceIncomingPop { from { opacity:0; transform:translate(-50%,-46%) scale(.92); } to { opacity:1; transform:translate(-50%,-50%) scale(1); } }
+        @keyframes spaceIncomingPulse { 0%,100% { box-shadow:0 0 0 0 rgba(167,95,114,.22); } 50% { box-shadow:0 0 0 13px rgba(167,95,114,0); } }
+        #spaceWallPanel.space-night-mode .space-incoming-call { background:linear-gradient(145deg,#352832,#27222c); border-color:#745363; color:#f8edf1; }
+        #spaceWallPanel.space-night-mode .space-incoming-call::before { background:#57404e; color:#f2b9c9; }
+        @media(prefers-reduced-motion:reduce) { .space-incoming-call,.space-incoming-call::before { animation:none; } }
         #spaceWallPanel.space-night-mode .space-call-panel { background:#22252d; border-color:#454b58; }
         #spaceWallPanel.space-night-mode .space-call-heading p { color:#b9b2c0; }
         #spaceWallPanel.space-night-mode .space-incoming-call { background:#30252e; border-color:#574451; }
@@ -3183,6 +3194,7 @@
         let wallPendingIce = [], wallRemoteDescriptionReady = false;
         let wallCallStartedAt = 0, wallCallDurationTimer = null, wallCallStatsTimer = null;
         let wallCallFacingMode = 'user', wallCallLastStats = null, wallCallStatsBusy = false;
+        let wallIncomingNotification = null, wallLastIncomingAlertId = null;
         const callPanel = document.getElementById('spaceCallPanel');
         const incomingCallPanel = document.getElementById('spaceIncomingCall');
         const localCallVideo = document.getElementById('spaceLocalVideo');
@@ -3352,6 +3364,9 @@
             callPanel.classList.remove('audio-only');
             document.getElementById('spaceCallReactions').classList.remove('space-hidden');
             incomingCallPanel.classList.add('space-hidden'); showCallPanel(false);
+            if (wallIncomingNotification) { wallIncomingNotification.close(); wallIncomingNotification = null; }
+            wallLastIncomingAlertId = null;
+            try { if (navigator.vibrate) navigator.vibrate(0); } catch (_) {}
             if (wallToken) wallCallPollTimer = setInterval(checkIncomingVideoCall, 1800);
             document.getElementById('spaceCallMute').textContent = '🎙️ Mute';
             document.getElementById('spaceCallCamera').textContent = '📷 Camera off';
@@ -3575,9 +3590,21 @@
                 const result = await callRpc('get_video_call_status', {});
                 if (!result.ok || !result.call || result.call.role !== 'callee' || result.call.status !== 'ringing') return;
                 wallCallId = result.call.call_id; wallCallRole = 'callee'; wallCallType = result.call.call_type || 'video';
+                const callerName = result.call.peer_name || 'Someone';
                 document.getElementById('spaceIncomingCallHeading').textContent = wallCallType === 'audio' ? '☎️ Incoming voice call' : '📹 Incoming video call';
-                document.getElementById('spaceIncomingCallText').textContent = (result.call.peer_name || 'Someone') + ' is calling you.';
+                document.getElementById('spaceIncomingCallText').textContent = callerName + ' is calling you.';
                 incomingCallPanel.classList.remove('space-hidden');
+                if (wallLastIncomingAlertId !== wallCallId) {
+                    wallLastIncomingAlertId = wallCallId;
+                    try { if (navigator.vibrate) navigator.vibrate([220, 100, 220, 100, 420]); } catch (_) {}
+                    if ('Notification' in window && Notification.permission === 'granted') {
+                        try {
+                            if (wallIncomingNotification) wallIncomingNotification.close();
+                            wallIncomingNotification = new Notification(wallCallType === 'audio' ? 'Incoming voice call' : 'Incoming video call', { body: callerName + ' is calling you.', tag: 'our-little-space-call', renotify: true, requireInteraction: true });
+                            wallIncomingNotification.onclick = () => { window.focus(); wallIncomingNotification?.close(); };
+                        } catch (notificationError) { console.warn('System call notification unavailable:', notificationError); }
+                    }
+                }
             } catch (error) { console.warn('Incoming call check failed', error); }
         };
         const acceptVideoCall = async () => {
