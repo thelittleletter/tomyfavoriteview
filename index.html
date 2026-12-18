@@ -2649,7 +2649,8 @@
             </div>
             <p class="space-help">Browse photos, videos, and voice messages you've shared. Save favorites together in albums.</p>
             <div class="space-media-toolbar">
-                <select id="spaceMediaAlbumSelect" aria-label="Choose an album"><option value="">All shared media</option></select>
+                <select id="spaceMediaAlbumSelect" aria-label="Filter by album"><option value="">All shared media</option></select>
+                <select id="spaceAddToAlbumSelect" aria-label="Choose an album to add media to"><option value="">Add to album…</option></select>
                 <input id="spaceNewAlbumName" type="text" maxlength="40" placeholder="New album name" aria-label="New album name">
                 <button type="button" class="primary-button" id="spaceCreateAlbum">Create album</button>
             </div>
@@ -4962,6 +4963,20 @@
                 spaceMediaAlbumSelect.appendChild(option);
             });
             if (Array.from(spaceMediaAlbumSelect.options).some(option => option.value === current)) spaceMediaAlbumSelect.value = current;
+            const addSelect = document.getElementById('spaceAddToAlbumSelect');
+            const addCurrent = addSelect.value;
+            addSelect.replaceChildren();
+            const addPlaceholder = document.createElement('option');
+            addPlaceholder.value = '';
+            addPlaceholder.textContent = 'Add to album…';
+            addSelect.appendChild(addPlaceholder);
+            wallMediaAlbums.forEach(album => {
+                const option = document.createElement('option');
+                option.value = String(album.id);
+                option.textContent = album.name;
+                addSelect.appendChild(option);
+            });
+            if (Array.from(addSelect.options).some(option => option.value === addCurrent)) addSelect.value = addCurrent;
         }
 
         function getWallMediaItems() {
@@ -5046,9 +5061,9 @@
                         add.className = 'secondary-button';
                         add.textContent = '＋ Add to album';
                         add.addEventListener('click', async () => {
-                            const albumId = Number(spaceMediaAlbumSelect.value || prompt('Enter an album ID, or choose an album from the list first:'));
+                            const albumId = Number(document.getElementById('spaceAddToAlbumSelect').value);
                             if (!Number.isSafeInteger(albumId) || albumId <= 0) {
-                                spaceMediaLibraryStatus.textContent = 'Choose an album first, then add this item.';
+                                spaceMediaLibraryStatus.textContent = 'Choose an album in the “Add to album” list first.';
                                 return;
                             }
                             const result = await callWallRpc('add_wall_album_item', { p_token: wallToken, p_album_id: albumId, p_message_id: Number(message.id) });
