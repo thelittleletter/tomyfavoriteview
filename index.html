@@ -2619,7 +2619,7 @@
                         <input id="spaceVideoInput" type="file" accept="video/mp4,video/quicktime,video/webm">
                         <input id="spaceFileInput" type="file" accept=".gif,.pdf,.txt,.rtf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,image/gif,application/pdf,text/plain,application/rtf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/zip,application/x-zip-compressed">
                     </div>
-                    <p class="space-help">Photos are resized before sending (up to 600 KB). Videos up to 50 MB (MP4, MOV, WebM).</p>
+                    <p class="space-help">Photos are resized before sending (up to 600 KB). Videos up to 50 MB. Files and GIFs up to 25 MB.</p>
                     <div id="spaceAttachmentPreview" class="space-attach-preview space-hidden">
                         <img id="spaceAttachmentPreviewImage" alt="Photo preview">
                         <input id="spaceImageCaption" type="text" maxlength="180" placeholder="Add a caption (optional)">
@@ -5180,16 +5180,18 @@
                     } else if (message.has_video) {
                         const video = document.createElement('video');
                         video.className = 'space-media-thumb';
-                        video.muted = true;
+                        video.controls = true;
                         video.playsInline = true;
                         video.preload = 'metadata';
                         loadWallVideo(message.id).then(url => { if (url && video.isConnected) video.src = url; });
                         thumb.appendChild(video);
                     } else {
-                        thumb.textContent = '🎙️';
-                        thumb.style.display = 'grid';
-                        thumb.style.placeItems = 'center';
-                        thumb.style.fontSize = '42px';
+                        const audio = document.createElement('audio');
+                        audio.controls = true;
+                        audio.preload = 'none';
+                        audio.style.width = '100%';
+                        loadWallAudio(message.id).then(url => { if (url && audio.isConnected) audio.src = url; });
+                        thumb.appendChild(audio);
                     }
                     tile.append(thumb, label);
                     if (selectedAlbum) {
