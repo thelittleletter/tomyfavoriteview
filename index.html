@@ -5153,14 +5153,31 @@
                 spaceMediaLibraryStatus.textContent = 'This media could not be prepared for saving. Please try again.';
                 return;
             }
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = filename;
-            link.target = '_blank';
-            link.rel = 'noopener';
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
+            try {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Download request failed.');
+                const blob = await response.blob();
+                const objectUrl = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = objectUrl;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                window.setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
+                spaceMediaLibraryStatus.textContent = 'Your media is ready to save. ♡';
+            } catch (error) {
+                // Some mobile browsers restrict cross-origin downloads; open the signed URL as a fallback.
+                const link = document.createElement('a');
+                link.href = url;
+                link.target = '_blank';
+                link.rel = 'noopener';
+                link.textContent = 'Open media';
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                spaceMediaLibraryStatus.textContent = 'Opened the media in a new tab. Use your browser’s Save or Download option.';
+            }
         }
 
         async function renderWallMediaLibrary() {
