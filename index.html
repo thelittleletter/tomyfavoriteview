@@ -1887,6 +1887,37 @@
         .space-search-empty{padding:10px;margin:0;font-size:12px;opacity:.75}
         .space-search-mark{background:#ffe49a;color:#493500;border-radius:3px;padding:0 1px}
         @media(max-width:600px){.space-search-results{max-height:180px}}
+
+        /* Phase 2: shared media library and sticker pack */
+        .space-media-library{position:fixed;inset:0;z-index:12050;background:rgba(20,18,24,.72);display:flex;align-items:center;justify-content:center;padding:14px}
+        .space-media-library.space-hidden{display:none}
+        .space-media-library-card{width:min(900px,100%);max-height:min(88vh,820px);overflow:auto;background:var(--space-card,#fff);color:var(--space-text,#493f42);border:1px solid rgba(197,143,145,.35);border-radius:18px;padding:18px;box-shadow:0 20px 70px rgba(0,0,0,.25)}
+        .space-media-library-head{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:-18px;background:inherit;padding:4px 0 12px;z-index:2}
+        .space-media-library-head h3{margin:0;font-family:'Playfair Display',serif}
+        .space-media-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 14px}
+        .space-media-toolbar input,.space-media-toolbar select{min-width:0;max-width:100%;padding:9px 10px;border:1px solid #d8c5c6;border-radius:10px;background:transparent;color:inherit}
+        .space-media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+        .space-media-tile{min-width:0;border:1px solid rgba(197,143,145,.35);border-radius:13px;padding:9px;background:rgba(197,143,145,.06);display:flex;flex-direction:column;gap:7px}
+        .space-media-thumb{width:100%;height:120px;object-fit:cover;border-radius:9px;background:#eee}
+        .space-media-thumb video{width:100%;height:100%;object-fit:cover}
+        .space-media-label{font-size:12px;overflow-wrap:anywhere;color:inherit}
+        .space-media-tile button{font-size:12px;padding:7px 9px}
+        .space-sticker-wrap{position:relative}
+        .space-sticker-toggle{border:1px solid #dfc8ca;border-radius:10px;background:#fff8f8;color:#9e696e;padding:7px 10px;font-size:12px}
+        .space-sticker-picker{position:absolute;bottom:42px;left:0;z-index:30;width:min(310px,calc(100vw - 44px));padding:12px;border:1px solid #dfc8ca;border-radius:14px;background:#fff;box-shadow:0 12px 35px rgba(0,0,0,.16)}
+        .space-sticker-picker.space-hidden{display:none}
+        .space-sticker-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+        .space-sticker-option{border:1px solid #f0dfe1;border-radius:11px;background:#fff8f8;min-height:58px;font-size:30px;cursor:pointer}
+        .space-sticker-option:active{transform:scale(.94)}
+        .space-sticker-message{font-size:54px;line-height:1.2;padding:8px 2px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.08));animation:spaceStickerPop .28s ease-out}
+        @keyframes spaceStickerPop{from{transform:scale(.55) rotate(-8deg);opacity:.25}to{transform:scale(1) rotate(0);opacity:1}}
+        #spaceWallPanel.space-night-mode .space-media-library-card{background:#20232b;color:#f0edf2;border-color:#4b4653}
+        #spaceWallPanel.space-night-mode .space-media-tile{background:#292d36;border-color:#4b4653}
+        #spaceWallPanel.space-night-mode .space-media-toolbar input,#spaceWallPanel.space-night-mode .space-media-toolbar select{background:#242832;border-color:#454a57;color:#f0edf2}
+        #spaceWallPanel.space-night-mode .space-sticker-picker{background:#242832;border-color:#454a57}
+        #spaceWallPanel.space-night-mode .space-sticker-option{background:#292d36;border-color:#4b4653}
+        @media(max-width:520px){.space-media-library{padding:7px}.space-media-library-card{padding:12px;max-height:94vh}.space-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.space-media-thumb{height:105px}}
+
 </style>
 </head>
 
@@ -2527,6 +2558,9 @@
                     <div id="spaceSearchResults" class="space-search-results space-hidden" role="status" aria-live="polite"></div>
                 </div>
                 <div id="spacePinnedMessages" class="space-pinned-messages space-hidden" aria-label="Pinned messages"></div>
+                <div class="space-actions" style="justify-content:flex-end;margin:4px 0 8px;">
+                    <button type="button" class="secondary-button" id="spaceOpenMediaLibrary">🖼️ Shared media &amp; albums</button>
+                </div>
                 <div class="space-messages-wrap">
                     <div class="space-messages" id="spaceMessages" aria-live="polite">
                         <p class="space-empty">Your messages will appear here.</p>
@@ -2549,6 +2583,26 @@
                                 <div class="space-emoji-picker space-hidden" id="spaceEmojiPicker" role="dialog" aria-label="Emoji picker">
                                     <div class="space-emoji-picker-title">Choose an emoji</div>
                                     <div class="space-emoji-grid"><button type="button" class="space-emoji-option" data-emoji="😀" aria-label="Insert 😀">😀</button><button type="button" class="space-emoji-option" data-emoji="😃" aria-label="Insert 😃">😃</button><button type="button" class="space-emoji-option" data-emoji="😄" aria-label="Insert 😄">😄</button><button type="button" class="space-emoji-option" data-emoji="😁" aria-label="Insert 😁">😁</button><button type="button" class="space-emoji-option" data-emoji="😆" aria-label="Insert 😆">😆</button><button type="button" class="space-emoji-option" data-emoji="🥹" aria-label="Insert 🥹">🥹</button><button type="button" class="space-emoji-option" data-emoji="😂" aria-label="Insert 😂">😂</button><button type="button" class="space-emoji-option" data-emoji="🤣" aria-label="Insert 🤣">🤣</button><button type="button" class="space-emoji-option" data-emoji="😊" aria-label="Insert 😊">😊</button><button type="button" class="space-emoji-option" data-emoji="😍" aria-label="Insert 😍">😍</button><button type="button" class="space-emoji-option" data-emoji="🥰" aria-label="Insert 🥰">🥰</button><button type="button" class="space-emoji-option" data-emoji="😘" aria-label="Insert 😘">😘</button><button type="button" class="space-emoji-option" data-emoji="😗" aria-label="Insert 😗">😗</button><button type="button" class="space-emoji-option" data-emoji="😚" aria-label="Insert 😚">😚</button><button type="button" class="space-emoji-option" data-emoji="😋" aria-label="Insert 😋">😋</button><button type="button" class="space-emoji-option" data-emoji="😎" aria-label="Insert 😎">😎</button><button type="button" class="space-emoji-option" data-emoji="🤗" aria-label="Insert 🤗">🤗</button><button type="button" class="space-emoji-option" data-emoji="🤔" aria-label="Insert 🤔">🤔</button><button type="button" class="space-emoji-option" data-emoji="🥳" aria-label="Insert 🥳">🥳</button><button type="button" class="space-emoji-option" data-emoji="😴" aria-label="Insert 😴">😴</button><button type="button" class="space-emoji-option" data-emoji="😭" aria-label="Insert 😭">😭</button><button type="button" class="space-emoji-option" data-emoji="😢" aria-label="Insert 😢">😢</button><button type="button" class="space-emoji-option" data-emoji="😤" aria-label="Insert 😤">😤</button><button type="button" class="space-emoji-option" data-emoji="😡" aria-label="Insert 😡">😡</button><button type="button" class="space-emoji-option" data-emoji="🤯" aria-label="Insert 🤯">🤯</button><button type="button" class="space-emoji-option" data-emoji="😱" aria-label="Insert 😱">😱</button><button type="button" class="space-emoji-option" data-emoji="😳" aria-label="Insert 😳">😳</button><button type="button" class="space-emoji-option" data-emoji="🥺" aria-label="Insert 🥺">🥺</button><button type="button" class="space-emoji-option" data-emoji="🙄" aria-label="Insert 🙄">🙄</button><button type="button" class="space-emoji-option" data-emoji="😇" aria-label="Insert 😇">😇</button><button type="button" class="space-emoji-option" data-emoji="❤️" aria-label="Insert ❤️">❤️</button><button type="button" class="space-emoji-option" data-emoji="🩷" aria-label="Insert 🩷">🩷</button><button type="button" class="space-emoji-option" data-emoji="🧡" aria-label="Insert 🧡">🧡</button><button type="button" class="space-emoji-option" data-emoji="💛" aria-label="Insert 💛">💛</button><button type="button" class="space-emoji-option" data-emoji="💚" aria-label="Insert 💚">💚</button><button type="button" class="space-emoji-option" data-emoji="💙" aria-label="Insert 💙">💙</button><button type="button" class="space-emoji-option" data-emoji="💜" aria-label="Insert 💜">💜</button><button type="button" class="space-emoji-option" data-emoji="🖤" aria-label="Insert 🖤">🖤</button><button type="button" class="space-emoji-option" data-emoji="🤍" aria-label="Insert 🤍">🤍</button><button type="button" class="space-emoji-option" data-emoji="💔" aria-label="Insert 💔">💔</button><button type="button" class="space-emoji-option" data-emoji="💕" aria-label="Insert 💕">💕</button><button type="button" class="space-emoji-option" data-emoji="💞" aria-label="Insert 💞">💞</button><button type="button" class="space-emoji-option" data-emoji="💖" aria-label="Insert 💖">💖</button><button type="button" class="space-emoji-option" data-emoji="💗" aria-label="Insert 💗">💗</button><button type="button" class="space-emoji-option" data-emoji="💘" aria-label="Insert 💘">💘</button><button type="button" class="space-emoji-option" data-emoji="💝" aria-label="Insert 💝">💝</button><button type="button" class="space-emoji-option" data-emoji="💯" aria-label="Insert 💯">💯</button><button type="button" class="space-emoji-option" data-emoji="✨" aria-label="Insert ✨">✨</button><button type="button" class="space-emoji-option" data-emoji="⭐" aria-label="Insert ⭐">⭐</button><button type="button" class="space-emoji-option" data-emoji="🌙" aria-label="Insert 🌙">🌙</button><button type="button" class="space-emoji-option" data-emoji="☀️" aria-label="Insert ☀️">☀️</button><button type="button" class="space-emoji-option" data-emoji="🌈" aria-label="Insert 🌈">🌈</button><button type="button" class="space-emoji-option" data-emoji="🔥" aria-label="Insert 🔥">🔥</button><button type="button" class="space-emoji-option" data-emoji="🎉" aria-label="Insert 🎉">🎉</button><button type="button" class="space-emoji-option" data-emoji="🎂" aria-label="Insert 🎂">🎂</button><button type="button" class="space-emoji-option" data-emoji="🎁" aria-label="Insert 🎁">🎁</button><button type="button" class="space-emoji-option" data-emoji="👏" aria-label="Insert 👏">👏</button><button type="button" class="space-emoji-option" data-emoji="🙌" aria-label="Insert 🙌">🙌</button><button type="button" class="space-emoji-option" data-emoji="🙏" aria-label="Insert 🙏">🙏</button><button type="button" class="space-emoji-option" data-emoji="👍" aria-label="Insert 👍">👍</button><button type="button" class="space-emoji-option" data-emoji="👎" aria-label="Insert 👎">👎</button><button type="button" class="space-emoji-option" data-emoji="🤝" aria-label="Insert 🤝">🤝</button><button type="button" class="space-emoji-option" data-emoji="💪" aria-label="Insert 💪">💪</button><button type="button" class="space-emoji-option" data-emoji="🫶" aria-label="Insert 🫶">🫶</button><button type="button" class="space-emoji-option" data-emoji="👀" aria-label="Insert 👀">👀</button><button type="button" class="space-emoji-option" data-emoji="🐱" aria-label="Insert 🐱">🐱</button><button type="button" class="space-emoji-option" data-emoji="🐻" aria-label="Insert 🐻">🐻</button><button type="button" class="space-emoji-option" data-emoji="🌸" aria-label="Insert 🌸">🌸</button><button type="button" class="space-emoji-option" data-emoji="🌷" aria-label="Insert 🌷">🌷</button><button type="button" class="space-emoji-option" data-emoji="🌹" aria-label="Insert 🌹">🌹</button><button type="button" class="space-emoji-option" data-emoji="🍀" aria-label="Insert 🍀">🍀</button><button type="button" class="space-emoji-option" data-emoji="☕" aria-label="Insert ☕">☕</button><button type="button" class="space-emoji-option" data-emoji="🍓" aria-label="Insert 🍓">🍓</button><button type="button" class="space-emoji-option" data-emoji="🍕" aria-label="Insert 🍕">🍕</button></div>
+                                </div>
+                            </div>
+                            <div class="space-sticker-wrap">
+                                <button type="button" class="space-sticker-toggle" id="spaceStickerToggle" aria-expanded="false">✨ Stickers</button>
+                                <div class="space-sticker-picker space-hidden" id="spaceStickerPicker" role="dialog" aria-label="Sticker picker">
+                                    <div class="space-emoji-picker-title">Send a little sticker ♡</div>
+                                    <div class="space-sticker-grid">
+                                        <button type="button" class="space-sticker-option" data-sticker="❤️" aria-label="Heart sticker">❤️</button>
+                                        <button type="button" class="space-sticker-option" data-sticker="🥰" aria-label="Love sticker">🥰</button>
+                                        <button type="button" class="space-sticker-option" data-sticker="😘" aria-label="Kiss sticker">😘</button>
+                                        <button type="button" class="space-sticker-option" data-sticker="🐻" aria-label="Bear sticker">🐻</button>
+                                        <button type="button" class="space-sticker-option" data-sticker="🐱" aria-label="Cat sticker">🐱</button>
+                                        <button type="button" class="space-sticker-option" data-sticker="🌷" aria-label="Flower sticker">🌷</button>
+                                        <button type="button" class="space-sticker-option" data-sticker="🫶" aria-label="Heart hands sticker">🫶</button>
+                                        <button type="button" class="space-sticker-option" data-sticker="✨" aria-label="Sparkles sticker">✨</button>
+                                        <button type="button" class="space-sticker-option" data-sticker="🥹" aria-label="Touched sticker">🥹</button>
+                                        <button type="button" class="space-sticker-option" data-sticker="💌" aria-label="Love letter sticker">💌</button>
+                                        <button type="button" class="space-sticker-option" data-sticker="🍓" aria-label="Strawberry sticker">🍓</button>
+                                        <button type="button" class="space-sticker-option" data-sticker="🌙" aria-label="Moon sticker">🌙</button>
+                                    </div>
                                 </div>
                             </div>
                             <button class="space-composer-menu-action space-composer-attach-inline" type="button" id="spaceMenuAttachPhoto" aria-label="Add photo" title="Add photo">🖼️ <span>Photo</span></button>
@@ -2585,6 +2639,24 @@
 
         </div>
     </section>
+
+
+    <div id="spaceMediaLibrary" class="space-media-library space-hidden" role="dialog" aria-modal="true" aria-labelledby="spaceMediaLibraryTitle">
+        <section class="space-media-library-card">
+            <div class="space-media-library-head">
+                <h3 id="spaceMediaLibraryTitle">Our shared memories ♡</h3>
+                <button type="button" class="secondary-button" id="spaceCloseMediaLibrary" aria-label="Close shared media">Close ✕</button>
+            </div>
+            <p class="space-help">Browse photos, videos, and voice messages you've shared. Save favorites together in albums.</p>
+            <div class="space-media-toolbar">
+                <select id="spaceMediaAlbumSelect" aria-label="Choose an album"><option value="">All shared media</option></select>
+                <input id="spaceNewAlbumName" type="text" maxlength="40" placeholder="New album name" aria-label="New album name">
+                <button type="button" class="primary-button" id="spaceCreateAlbum">Create album</button>
+            </div>
+            <p class="space-help" id="spaceMediaLibraryStatus" role="status" aria-live="polite"></p>
+            <div id="spaceMediaLibraryGrid" class="space-media-grid"></div>
+        </section>
+    </div>
 
     <div class="space-image-viewer" id="spaceImageViewer" role="dialog" aria-modal="true" aria-label="Photo viewer">
         <button type="button" id="closeSpaceImageViewer">Close &#10005;</button>
@@ -4078,7 +4150,16 @@
                     return;
                 }
 
-                if (message.body && message.body !== 'Photo' && message.body !== 'Video') {
+                const stickerMatch = typeof message.body === 'string' ? message.body.match(/^\\[\\[sticker:(.+)\\]\\]$/) : null;
+                if (stickerMatch) {
+                    const sticker = document.createElement('div');
+                    sticker.className = 'space-sticker-message';
+                    sticker.textContent = stickerMatch[1];
+                    sticker.setAttribute('role', 'img');
+                    sticker.setAttribute('aria-label', 'Sticker ' + stickerMatch[1]);
+                    card.appendChild(sticker);
+                }
+                if (message.body && message.body !== 'Photo' && message.body !== 'Video' && !stickerMatch) {
                     const body = document.createElement('p');
                     body.className = 'space-message-body';
                     body.textContent = message.body;
@@ -4855,9 +4936,196 @@
         const changePinForm = document.getElementById('changePinForm');
         const changePinStatus = document.getElementById('changePinStatus');
 
+
+        // Phase 2A: shared gallery and shared albums.
+        const spaceMediaLibrary = document.getElementById('spaceMediaLibrary');
+        const spaceMediaLibraryGrid = document.getElementById('spaceMediaLibraryGrid');
+        const spaceMediaLibraryStatus = document.getElementById('spaceMediaLibraryStatus');
+        const spaceMediaAlbumSelect = document.getElementById('spaceMediaAlbumSelect');
+        let wallMediaAlbums = [];
+        let wallActiveAlbumItems = null;
+
+        async function loadWallAlbums() {
+            const result = await callWallRpc('get_wall_albums', { p_token: wallToken });
+            if (!result.ok) throw new Error(result.error || 'Unable to load albums.');
+            wallMediaAlbums = Array.isArray(result.albums) ? result.albums : [];
+            const current = spaceMediaAlbumSelect.value;
+            spaceMediaAlbumSelect.replaceChildren();
+            const allOption = document.createElement('option');
+            allOption.value = '';
+            allOption.textContent = 'All shared media';
+            spaceMediaAlbumSelect.appendChild(allOption);
+            wallMediaAlbums.forEach(album => {
+                const option = document.createElement('option');
+                option.value = String(album.id);
+                option.textContent = album.name + ' (' + Number(album.item_count || 0) + ')';
+                spaceMediaAlbumSelect.appendChild(option);
+            });
+            if (Array.from(spaceMediaAlbumSelect.options).some(option => option.value === current)) spaceMediaAlbumSelect.value = current;
+        }
+
+        function getWallMediaItems() {
+            return wallLoadedMessages.filter(message =>
+                message.has_attachment || message.has_video || message.body === 'Voice message'
+            );
+        }
+
+        async function renderWallMediaLibrary() {
+            if (!wallToken) return;
+            spaceMediaLibraryGrid.replaceChildren();
+            spaceMediaLibraryStatus.textContent = 'Loading shared media…';
+            try {
+                await loadWallAlbums();
+                const selectedAlbum = spaceMediaAlbumSelect.value;
+                let items = getWallMediaItems();
+                if (selectedAlbum) {
+                    const result = await callWallRpc('get_wall_album_items', { p_token: wallToken, p_album_id: Number(selectedAlbum) });
+                    if (!result.ok) throw new Error(result.error || 'Unable to open this album.');
+                    wallActiveAlbumItems = new Set((result.items || []).map(item => String(item.message_id)));
+                    items = items.filter(item => wallActiveAlbumItems.has(String(item.id)));
+                } else {
+                    wallActiveAlbumItems = null;
+                }
+                items = items.slice().reverse();
+                if (!items.length) {
+                    spaceMediaLibraryStatus.textContent = selectedAlbum ? 'This album is empty. Add a photo or video from the shared gallery.' : 'No shared photos, videos, or voice messages yet.';
+                    return;
+                }
+                spaceMediaLibraryStatus.textContent = items.length + (items.length === 1 ? ' shared item' : ' shared items');
+                items.forEach(message => {
+                    const tile = document.createElement('article');
+                    tile.className = 'space-media-tile';
+                    const thumb = document.createElement('div');
+                    thumb.className = 'space-media-thumb';
+                    const label = document.createElement('div');
+                    label.className = 'space-media-label';
+                    label.textContent = message.body === 'Voice message' ? '🎙️ Voice message' : message.body === 'Video' ? '🎬 Video' : '📷 Photo';
+                    if (message.attachment_caption) label.textContent += ' · ' + message.attachment_caption;
+                    if (message.has_attachment) {
+                        const img = document.createElement('img');
+                        img.className = 'space-media-thumb';
+                        img.alt = message.attachment_caption || 'Shared photo';
+                        const cached = wallImageCache.get(String(message.id));
+                        if (cached) img.src = cached;
+                        else loadWallImage(message.id).then(url => { if (url && img.isConnected) img.src = url; });
+                        img.addEventListener('click', async () => {
+                            const url = wallImageCache.get(String(message.id)) || await loadWallImage(message.id);
+                            if (url) openWallImage(url);
+                        });
+                        img.style.cursor = 'pointer';
+                        thumb.appendChild(img);
+                    } else if (message.has_video) {
+                        const video = document.createElement('video');
+                        video.className = 'space-media-thumb';
+                        video.muted = true;
+                        video.playsInline = true;
+                        video.preload = 'metadata';
+                        loadWallVideo(message.id).then(url => { if (url && video.isConnected) video.src = url; });
+                        thumb.appendChild(video);
+                    } else {
+                        thumb.textContent = '🎙️';
+                        thumb.style.display = 'grid';
+                        thumb.style.placeItems = 'center';
+                        thumb.style.fontSize = '42px';
+                    }
+                    tile.append(thumb, label);
+                    if (selectedAlbum) {
+                        const remove = document.createElement('button');
+                        remove.type = 'button';
+                        remove.className = 'secondary-button';
+                        remove.textContent = 'Remove from album';
+                        remove.addEventListener('click', async () => {
+                            const result = await callWallRpc('remove_wall_album_item', { p_token: wallToken, p_album_id: Number(selectedAlbum), p_message_id: Number(message.id) });
+                            if (!result.ok) { spaceMediaLibraryStatus.textContent = result.error || 'Unable to remove item.'; return; }
+                            await renderWallMediaLibrary();
+                        });
+                        tile.appendChild(remove);
+                    } else if (wallMediaAlbums.length) {
+                        const add = document.createElement('button');
+                        add.type = 'button';
+                        add.className = 'secondary-button';
+                        add.textContent = '＋ Add to album';
+                        add.addEventListener('click', async () => {
+                            const albumId = Number(spaceMediaAlbumSelect.value || prompt('Enter an album ID, or choose an album from the list first:'));
+                            if (!Number.isSafeInteger(albumId) || albumId <= 0) {
+                                spaceMediaLibraryStatus.textContent = 'Choose an album first, then add this item.';
+                                return;
+                            }
+                            const result = await callWallRpc('add_wall_album_item', { p_token: wallToken, p_album_id: albumId, p_message_id: Number(message.id) });
+                            if (!result.ok) { spaceMediaLibraryStatus.textContent = result.error || 'Unable to add item.'; return; }
+                            spaceMediaLibraryStatus.textContent = 'Added to album. ♡';
+                            await loadWallAlbums();
+                        });
+                        tile.appendChild(add);
+                    }
+                    spaceMediaLibraryGrid.appendChild(tile);
+                });
+            } catch (error) {
+                spaceMediaLibraryStatus.textContent = error.message || 'Unable to load shared media.';
+            }
+        }
+
+        document.getElementById('spaceOpenMediaLibrary').addEventListener('click', async () => {
+            spaceMediaLibrary.classList.remove('space-hidden');
+            spaceMediaAlbumSelect.value = '';
+            await renderWallMediaLibrary();
+        });
+        document.getElementById('spaceCloseMediaLibrary').addEventListener('click', () => spaceMediaLibrary.classList.add('space-hidden'));
+        spaceMediaLibrary.addEventListener('click', event => {
+            if (event.target === spaceMediaLibrary) spaceMediaLibrary.classList.add('space-hidden');
+        });
+        spaceMediaAlbumSelect.addEventListener('change', renderWallMediaLibrary);
+        document.getElementById('spaceCreateAlbum').addEventListener('click', async () => {
+            const input = document.getElementById('spaceNewAlbumName');
+            const name = input.value.trim();
+            if (!name) { spaceMediaLibraryStatus.textContent = 'Give your album a name first.'; input.focus(); return; }
+            try {
+                const result = await callWallRpc('create_wall_album', { p_token: wallToken, p_name: name });
+                if (!result.ok) throw new Error(result.error || 'Unable to create album.');
+                input.value = '';
+                await loadWallAlbums();
+                spaceMediaAlbumSelect.value = String(result.id);
+                await renderWallMediaLibrary();
+                spaceMediaLibraryStatus.textContent = 'Album created. Add your favorite media from the gallery. ♡';
+            } catch (error) {
+                spaceMediaLibraryStatus.textContent = error.message || 'Unable to create album.';
+            }
+        });
+
+        // A small built-in sticker pack; stickers are ordinary private chat messages.
+        const spaceStickerToggle = document.getElementById('spaceStickerToggle');
+        const spaceStickerPicker = document.getElementById('spaceStickerPicker');
+        spaceStickerToggle.addEventListener('click', () => {
+            const opening = spaceStickerPicker.classList.contains('space-hidden');
+            spaceStickerPicker.classList.toggle('space-hidden', !opening);
+            spaceStickerToggle.setAttribute('aria-expanded', String(opening));
+        });
+        spaceStickerPicker.querySelectorAll('[data-sticker]').forEach(button => {
+            button.addEventListener('click', async () => {
+                if (!wallToken) return;
+                button.disabled = true;
+                try {
+                    const result = await callWallRpc('post_wall_message', {
+                        p_token: wallToken,
+                        p_body: '[[sticker:' + button.dataset.sticker + ']]',
+                        p_parent_id: wallReplyTo
+                    });
+                    if (!result.ok) throw new Error(result.error || 'Unable to send sticker.');
+                    spaceStickerPicker.classList.add('space-hidden');
+                    spaceStickerToggle.setAttribute('aria-expanded', 'false');
+                    clearWallReply();
+                    await loadWallMessages({ forceBottom: true });
+                } catch (error) {
+                    spaceWallStatus.textContent = error.message || 'Unable to send sticker.';
+                    showAppError(spaceWallStatus.textContent);
+                } finally { button.disabled = false; }
+            });
+        });
+
         function getWallMessagePreview(message) {
             if (!message) return 'Message unavailable';
             if (message.body === 'Voice message') return '🎙️ Voice message';
+            if (typeof message.body === 'string' && message.body.startsWith('[[sticker:')) return '✨ Sticker';
             if (message.body === 'Video') return message.attachment_caption ? '🎬 ' + message.attachment_caption : '🎬 Video';
             if (message.body && message.body !== 'Photo') return message.body;
             if (message.attachment_caption) return '📷 ' + message.attachment_caption;
