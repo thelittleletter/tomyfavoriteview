@@ -1295,6 +1295,16 @@
 .space-attach-preview video { width:140px; max-height:96px; object-fit:cover; border-radius:9px; background:#171313; }
 
 .space-message-meta { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:7px; }
+.space-pinned-messages { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:0 0 12px; padding:10px 12px; border:1px solid #eadbd6; border-radius:12px; background:#fffaf6; }
+.space-pinned-heading { color:var(--dark-rose); font-size:12px; white-space:nowrap; }
+.space-pinned-item { max-width:min(100%,320px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border:1px solid #eadbd6; border-radius:999px; background:#fffdfb; color:var(--ink); padding:6px 10px; font:11px 'DM Sans',sans-serif; cursor:pointer; }
+.space-pinned-label { display:inline-block; margin-left:7px; color:var(--dark-rose); font-size:10px; font-weight:600; }
+.space-read-receipt { display:block; margin-top:5px; text-align:right; color:#64806a; font-size:10px; }
+#spaceWallPanel.space-night-mode .space-pinned-messages { background:#252933; border-color:#454a57; }
+#spaceWallPanel.space-night-mode .space-pinned-item { background:#303541; color:#f2e9e4; border-color:#555b69; }
+#spaceWallPanel.space-night-mode .space-pinned-heading { color:#f0b9bd; }
+#spaceWallPanel.space-night-mode .space-read-receipt { color:#a9c9ad; }
+
 .space-message-time-tools { display:flex; align-items:center; justify-content:flex-end; gap:6px; position:relative; min-width:0; }
 .space-message-time-tools .space-message-time { white-space:nowrap; }
 .space-reaction-row { display:flex; align-items:center; flex-wrap:wrap; gap:4px; margin-top:5px; position:relative; min-height:0; }
@@ -2514,6 +2524,7 @@
                     </div>
                     <div id="spaceSearchResults" class="space-search-results space-hidden" role="status" aria-live="polite"></div>
                 </div>
+                <div id="spacePinnedMessages" class="space-pinned-messages space-hidden" aria-label="Pinned messages"></div>
                 <div class="space-messages-wrap">
                     <div class="space-messages" id="spaceMessages" aria-live="polite">
                         <p class="space-empty">Your messages will appear here.</p>
@@ -3797,7 +3808,18 @@
                     throw new Error(result.error || 'Your session has expired. Please sign in again.');
                 }
                 if (result.current_user_id) wallCurrentUserId = result.current_user_id;
+                if (document.visibilityState === 'visible') {
+                    await callWallRpc('mark_wall_messages_read', { p_token: wallToken }).catch(() => null);
+                }
+                const extrasResult = await callWallRpc('get_wall_message_extras', { p_token: wallToken }).catch(() => ({ ok: false }));
+                const readMap = extrasResult && extrasResult.ok && extrasResult.reads ? extrasResult.reads : {};
+                const pinnedItems = extrasResult && extrasResult.ok && Array.isArray(extrasResult.pins) ? extrasResult.pins : [];
                 const chatItems = Array.isArray(result.messages) ? result.messages.slice() : [];
+                chatItems.forEach(message => {
+                    message.read_at = readMap[String(message.id)] || null;
+                    message.is_pinned = pinnedItems.some(pin => String(pin.message_id) === String(message.id));
+                });
+                renderWallPinnedMessages(pinnedItems, chatItems);
                 if (historyResult.ok && Array.isArray(historyResult.events)) chatItems.push(...historyResult.events);
                 chatItems.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
                 wallLoadedMessages = chatItems;
@@ -3813,6 +3835,49 @@
             } catch (error) {
                 spaceWallStatus.textContent = error.message || 'Unable to load messages.';
                 if ((error.message || '').toLowerCase().includes('expired')) logoutWall();
+            }
+        }
+
+
+        function renderWallPinnedMessages(pins, messages) {
+            const container = document.getElementById('spacePinnedMessages');
+            if (!container) return;
+            container.replaceChildren();
+            if (!Array.isArray(pins) || !pins.length) {
+                container.classList.add('space-hidden');
+                return;
+            }
+            container.classList.remove('space-hidden');
+            const heading = document.createElement('strong');
+            heading.className = 'space-pinned-heading';
+            heading.textContent = '📌 Pinned messages';
+            container.appendChild(heading);
+            pins.forEach(pin => {
+                const message = messages.find(item => String(item.id) === String(pin.message_id));
+                if (!message) return;
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'space-pinned-item';
+                button.textContent = getWallMessagePreview(message);
+                button.title = 'Jump to pinned message';
+                button.addEventListener('click', () => jumpToWallMessage(message.id));
+                container.appendChild(button);
+            });
+        }
+
+        async function toggleWallPin(messageId) {
+            if (!wallToken) return;
+            try {
+                const result = await callWallRpc('toggle_wall_pin', {
+                    p_token: wallToken,
+                    p_message_id: messageId
+                });
+                if (!result.ok) throw new Error(result.error || 'Unable to update pinned message.');
+                spaceWallStatus.textContent = result.is_pinned ? 'Message pinned. ♡' : 'Message unpinned.';
+                await loadWallMessages({ forceRender: true });
+            } catch (error) {
+                spaceWallStatus.textContent = error.message || 'Unable to update pinned message.';
+                showAppError(spaceWallStatus.textContent);
             }
         }
 
@@ -3873,6 +3938,12 @@
                 const author = document.createElement('span');
                 author.className = 'space-message-author';
                 author.textContent = message.author || 'Guest';
+                if (message.is_pinned) {
+                    const pinnedLabel = document.createElement('span');
+                    pinnedLabel.className = 'space-pinned-label';
+                    pinnedLabel.textContent = '📌 Pinned';
+                    author.appendChild(pinnedLabel);
+                }
                 const timeTools = document.createElement('div');
                 timeTools.className = 'space-message-time-tools';
                 const time = document.createElement('time');
@@ -3946,6 +4017,7 @@
                     moreMenu.appendChild(button);
                     return button;
                 };
+                addAction(message.is_pinned ? 'Unpin message' : 'Pin message', 'space-pin-button', () => toggleWallPin(message.id));
                 if (isOwnMessage && !message.has_attachment && message.body !== 'Video') {
                     addAction('Edit', 'space-edit-button', () => beginEditWallMessage(message, card));
                 }
@@ -4069,6 +4141,13 @@
                 replyAction.setAttribute('aria-label', 'Reply to this message');
                 replyAction.addEventListener('click', () => setWallReply(message));
                 card.appendChild(replyAction);
+                if (isOwnMessage && message.read_at) {
+                    const receipt = document.createElement('span');
+                    receipt.className = 'space-read-receipt';
+                    receipt.textContent = '✓✓ Seen';
+                    receipt.title = 'Read ' + new Date(message.read_at).toLocaleString();
+                    card.appendChild(receipt);
+                }
 
                 if (reactions.children.length) card.appendChild(reactions);
 
