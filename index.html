@@ -1916,6 +1916,9 @@
         #spaceWallPanel.space-night-mode .space-media-toolbar input,#spaceWallPanel.space-night-mode .space-media-toolbar select{background:#242832;border-color:#454a57;color:#f0edf2}
         #spaceWallPanel.space-night-mode .space-sticker-picker{background:#242832;border-color:#454a57}
         #spaceWallPanel.space-night-mode .space-sticker-option{background:#292d36;border-color:#4b4653}
+        #spaceMediaLibrary.space-night-mode .space-media-library-card{background:#20232b;color:#f0edf2;border-color:#4b4653}
+        #spaceMediaLibrary.space-night-mode .space-media-tile{background:#292d36;border-color:#4b4653}
+        #spaceMediaLibrary.space-night-mode .space-media-toolbar input,#spaceMediaLibrary.space-night-mode .space-media-toolbar select{background:#242832;border-color:#454a57;color:#f0edf2}
         @media(max-width:520px){.space-media-library{padding:7px}.space-media-library-card{padding:12px;max-height:94vh}.space-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.space-media-thumb{height:105px}}
 
 
@@ -5231,6 +5234,7 @@
         }
 
         document.getElementById('spaceOpenMediaLibrary').addEventListener('click', async () => {
+            spaceMediaLibrary.classList.toggle('space-night-mode', spaceWallPanel.classList.contains('space-night-mode'));
             spaceMediaLibrary.classList.remove('space-hidden');
             spaceMediaAlbumSelect.value = '';
             await renderWallMediaLibrary();
