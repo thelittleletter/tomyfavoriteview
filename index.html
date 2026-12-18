@@ -2508,7 +2508,9 @@
                         
                         
                         <button class="space-danger-button" type="button" id="clearConversation">Clear conversation</button>
+                        <button class="space-link-button" type="button" id="spaceLogoutOtherDevices">🔐 Log out other devices</button>
                     </div>
+                    <p class="space-status" id="spaceSessionStatus" role="status" aria-live="polite"></p>
                 </div>
                 <section class="space-preferences" aria-label="Chat appearance settings">
                     <button class="space-link-button" type="button" id="spacePreferencesToggle" aria-expanded="false">🎨 Chat appearance & reactions</button>
@@ -5717,6 +5719,30 @@
         }
 
         document.getElementById('spaceLogout').addEventListener('click', () => logoutWall());
+
+        const logoutOtherDevicesButton = document.getElementById('spaceLogoutOtherDevices');
+        const spaceSessionStatus = document.getElementById('spaceSessionStatus');
+        logoutOtherDevicesButton.addEventListener('click', async () => {
+            if (!wallToken) {
+                spaceSessionStatus.textContent = 'Please sign in again before managing sessions.';
+                return;
+            }
+            if (!window.confirm('Sign out all other devices using this account? This device will stay signed in.')) return;
+            logoutOtherDevicesButton.disabled = true;
+            spaceSessionStatus.textContent = 'Securing your other sessions…';
+            try {
+                const result = await callWallRpc('logout_other_wall_sessions', { p_token: wallToken });
+                if (!result.ok) throw new Error(result.error || 'Could not revoke other sessions.');
+                const count = Math.max(0, Number(result.revoked) || 0);
+                spaceSessionStatus.textContent = count
+                    ? count + ' other session' + (count === 1 ? '' : 's') + ' signed out. This device remains active. ♡'
+                    : 'No other active sessions were found. This device remains active. ♡';
+            } catch (error) {
+                spaceSessionStatus.textContent = error.message || 'Unable to manage sessions right now.';
+            } finally {
+                logoutOtherDevicesButton.disabled = false;
+            }
+        });
         initializeWorkspaceGate();
     </script>
 
