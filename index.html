@@ -1368,6 +1368,7 @@
 .space-reaction-menu { position:absolute; z-index:31; top:calc(100% + 5px); right:30px; }
 .space-reaction-menu { display:none; align-items:center; gap:3px; padding:4px; border:1px solid #eadbd6; border-radius:999px; background:#fffdfb; box-shadow:0 4px 16px rgba(80,55,45,.12); }
 .space-reaction-menu.visible { display:flex; }
+.space-message.other .space-reaction-menu { left:30px; right:auto; }
 .space-react-button { border:0; background:transparent; border-radius:50%; width:29px; height:29px; padding:0; font-size:17px; cursor:pointer; }
 .space-react-button:hover { background:#f7ece8; }
 .space-message-actions { display:flex; align-items:center; flex-wrap:wrap; gap:4px; }
@@ -4312,7 +4313,7 @@
 
                 const reactionMenu = document.createElement('div');
                 reactionMenu.className = 'space-reaction-menu';
-                ['❤️','🥹','😂','😍','👍','😡','😭','🤣','😘','🥰','🤗','👏','🙏','🔥','✨','💯','🙄','😮','😢','💗'].forEach(emoji => {
+                ['❤️','🥹','😂','😍','👍'].forEach(emoji => {
                     const react = document.createElement('button');
                     react.type = 'button';
                     react.className = 'space-react-button';
