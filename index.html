@@ -4240,18 +4240,32 @@
             const existingAudios = new Map(Array.from(spaceMessages.querySelectorAll('audio[data-message-id]')).map(audio => [audio.dataset.messageId, audio]));
             const wasNearBottom = spaceMessages.scrollHeight - spaceMessages.scrollTop - spaceMessages.clientHeight < 70;
             spaceMessages.replaceChildren();
-            // Persistent reminder about the planned inactivity shutdown policy.
-            const inactivityReminder = document.createElement('aside');
-            inactivityReminder.className = 'space-inactivity-reminder';
-            inactivityReminder.setAttribute('role', 'note');
-            inactivityReminder.style.cssText = 'margin:10px auto 16px;max-width: min(92%, 520px);padding:12px 15px;border:1px solid rgba(158,105,110,.24);border-radius:14px;background:rgba(241,233,223,.72);color:#76565a;text-align:center;font-size:12px;line-height:1.55;box-sizing:border-box;';
-            const reminderTitle = document.createElement('strong');
-            reminderTitle.textContent = '🌙 A Little Reminder';
-            reminderTitle.style.cssText = 'display:block;margin-bottom:5px;font-size:13px;';
-            const reminderBody = document.createElement('span');
-            reminderBody.textContent = 'Our Little Space will only shut down after 10 consecutive days without genuine activity from either account. If either of you sends a message or otherwise uses the chat, the countdown resets to 10 days. If either of you stays active, the space will not shut down. Your conversations and shared memories will remain safe if it ever shuts down.';
-            inactivityReminder.append(reminderTitle, reminderBody);
-            spaceMessages.appendChild(inactivityReminder);
+            // Dismissible reminder about the planned inactivity shutdown policy.
+            let reminderDismissed = false;
+            try { reminderDismissed = sessionStorage.getItem('spaceInactivityReminderDismissed') === '1'; } catch (_) {}
+            if (!reminderDismissed) {
+                const inactivityReminder = document.createElement('aside');
+                inactivityReminder.className = 'space-inactivity-reminder';
+                inactivityReminder.setAttribute('role', 'note');
+                inactivityReminder.style.cssText = 'position:relative;margin:10px auto 16px;max-width:min(92%,520px);padding:12px 38px 12px 15px;border:1px solid rgba(158,105,110,.24);border-radius:14px;background:rgba(241,233,223,.72);color:#76565a;text-align:center;font-size:12px;line-height:1.55;box-sizing:border-box;';
+                const reminderClose = document.createElement('button');
+                reminderClose.type = 'button';
+                reminderClose.textContent = '×';
+                reminderClose.setAttribute('aria-label', 'Close reminder');
+                reminderClose.title = 'Close reminder';
+                reminderClose.style.cssText = 'position:absolute;top:6px;right:8px;width:26px;height:26px;border:0;border-radius:50%;background:transparent;color:#76565a;font-size:21px;line-height:1;cursor:pointer;';
+                reminderClose.addEventListener('click', () => {
+                    try { sessionStorage.setItem('spaceInactivityReminderDismissed', '1'); } catch (_) {}
+                    inactivityReminder.remove();
+                });
+                const reminderTitle = document.createElement('strong');
+                reminderTitle.textContent = '🌙 A Little Reminder';
+                reminderTitle.style.cssText = 'display:block;margin-bottom:5px;font-size:13px;';
+                const reminderBody = document.createElement('span');
+                reminderBody.textContent = 'Our Little Space will only shut down after 10 consecutive days without genuine activity from either account. If either of you sends a message or otherwise uses the chat, the countdown resets to 10 days. If either of you stays active, the space will not shut down. Your conversations and shared memories will remain safe if it ever shuts down.';
+                inactivityReminder.append(reminderClose, reminderTitle, reminderBody);
+                spaceMessages.appendChild(inactivityReminder);
+            }
             if (!messages.length) {
                 const empty = document.createElement('p');
                 empty.className = 'space-empty';
