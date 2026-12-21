@@ -4226,8 +4226,41 @@
         }
 
         let wallRenderedSnapshot = null;
+        let wallReminderMessages = [];
+        let wallReminderMidnightTimer = null;
+
+        function getWallReminderManilaDate() {
+            const parts = new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Asia/Manila',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            }).formatToParts(new Date());
+            const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+            return values.year + '-' + values.month + '-' + values.day;
+        }
+
+        function scheduleWallReminderMidnightRefresh() {
+            if (wallReminderMidnightTimer) clearTimeout(wallReminderMidnightTimer);
+            const parts = new Intl.DateTimeFormat('en-US', {
+                timeZone: 'Asia/Manila',
+                year: 'numeric',
+                month: 'numeric',
+                day: 'numeric'
+            }).formatToParts(new Date());
+            const values = Object.fromEntries(parts.map(part => [part.type, Number(part.value)]));
+            // Manila is UTC+8. Schedule the refresh for the next Manila calendar day.
+            const nextMidnightUtc = Date.UTC(values.year, values.month - 1, values.day + 1) - (8 * 60 * 60 * 1000);
+            const delay = Math.max(1000, nextMidnightUtc - Date.now() + 250);
+            wallReminderMidnightTimer = setTimeout(() => {
+                renderWallMessages(wallReminderMessages, false);
+                scheduleWallReminderMidnightRefresh();
+            }, delay);
+        }
 
         function renderWallMessages(messages, forceBottom = false) {
+            wallReminderMessages = messages;
+            if (!wallReminderMidnightTimer) scheduleWallReminderMidnightRefresh();
             // Preserve the visible message as an anchor when the list genuinely changes.
             const previousScrollTop = spaceMessages.scrollTop;
             const visibleCards = Array.from(spaceMessages.querySelectorAll('.space-message'));
@@ -4240,10 +4273,12 @@
             const existingAudios = new Map(Array.from(spaceMessages.querySelectorAll('audio[data-message-id]')).map(audio => [audio.dataset.messageId, audio]));
             const wasNearBottom = spaceMessages.scrollHeight - spaceMessages.scrollTop - spaceMessages.clientHeight < 70;
             spaceMessages.replaceChildren();
-            // Dismissible reminder about the planned inactivity shutdown policy.
-            let reminderDismissed = false;
-            try { reminderDismissed = localStorage.getItem('spaceInactivityReminderDismissed') === '1'; } catch (_) {}
-            if (!reminderDismissed) {
+            // Dismissible reminder resets at 12:00 AM Philippines time each calendar day.
+            let reminderDismissedToday = false;
+            try {
+                reminderDismissedToday = localStorage.getItem('spaceInactivityReminderDismissed') === getWallReminderManilaDate();
+            } catch (_) {}
+            if (!reminderDismissedToday) {
                 const inactivityReminder = document.createElement('aside');
                 inactivityReminder.className = 'space-inactivity-reminder';
                 inactivityReminder.setAttribute('role', 'note');
@@ -4255,7 +4290,7 @@
                 reminderClose.title = 'Close reminder';
                 reminderClose.style.cssText = 'position:absolute;top:6px;right:8px;width:26px;height:26px;border:0;border-radius:50%;background:transparent;color:#76565a;font-size:21px;line-height:1;cursor:pointer;';
                 reminderClose.addEventListener('click', () => {
-                    try { localStorage.setItem('spaceInactivityReminderDismissed', '1'); } catch (_) {}
+                    try { localStorage.setItem('spaceInactivityReminderDismissed', getWallReminderManilaDate()); } catch (_) {}
                     inactivityReminder.remove();
                 });
                 const reminderTitle = document.createElement('strong');
