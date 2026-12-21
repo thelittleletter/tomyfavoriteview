@@ -4247,7 +4247,7 @@
                 const inactivityReminder = document.createElement('aside');
                 inactivityReminder.className = 'space-inactivity-reminder';
                 inactivityReminder.setAttribute('role', 'note');
-                inactivityReminder.style.cssText = 'position:relative;margin:10px auto 16px;max-width:min(92%,520px);padding:12px 38px 12px 15px;border:1px solid rgba(158,105,110,.24);border-radius:14px;background:rgba(241,233,223,.72);color:#76565a;text-align:center;font-size:12px;line-height:1.55;box-sizing:border-box;';
+                inactivityReminder.style.cssText = 'position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:8;width:min(92%,520px);margin:0;padding:12px 38px 12px 15px;border:1px solid rgba(158,105,110,.28);border-radius:14px;background:rgba(250,247,242,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 5px 18px rgba(70,50,40,.12);color:#76565a;text-align:center;font-size:12px;line-height:1.55;box-sizing:border-box;';
                 const reminderClose = document.createElement('button');
                 reminderClose.type = 'button';
                 reminderClose.textContent = '×';
@@ -4264,7 +4264,14 @@
                 const reminderBody = document.createElement('span');
                 reminderBody.textContent = 'Our Little Space will only shut down after 10 consecutive days without genuine activity from either account. If either of you sends a message or otherwise uses the chat, the countdown resets to 10 days. If either of you stays active, the space will not shut down. Your conversations and shared memories will remain safe if it ever shuts down.';
                 inactivityReminder.append(reminderClose, reminderTitle, reminderBody);
-                spaceMessages.appendChild(inactivityReminder);
+                const messagesWrap = spaceMessages.parentElement;
+                if (messagesWrap) {
+                    const previousReminder = messagesWrap.querySelector('.space-inactivity-reminder');
+                    if (previousReminder) previousReminder.remove();
+                    messagesWrap.appendChild(inactivityReminder);
+                } else {
+                    spaceMessages.appendChild(inactivityReminder);
+                }
             }
             if (!messages.length) {
                 const empty = document.createElement('p');
