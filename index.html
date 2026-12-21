@@ -4242,7 +4242,7 @@
             spaceMessages.replaceChildren();
             // Dismissible reminder about the planned inactivity shutdown policy.
             let reminderDismissed = false;
-            try { reminderDismissed = sessionStorage.getItem('spaceInactivityReminderDismissed') === '1'; } catch (_) {}
+            try { reminderDismissed = localStorage.getItem('spaceInactivityReminderDismissed') === '1'; } catch (_) {}
             if (!reminderDismissed) {
                 const inactivityReminder = document.createElement('aside');
                 inactivityReminder.className = 'space-inactivity-reminder';
@@ -4255,7 +4255,7 @@
                 reminderClose.title = 'Close reminder';
                 reminderClose.style.cssText = 'position:absolute;top:6px;right:8px;width:26px;height:26px;border:0;border-radius:50%;background:transparent;color:#76565a;font-size:21px;line-height:1;cursor:pointer;';
                 reminderClose.addEventListener('click', () => {
-                    try { sessionStorage.setItem('spaceInactivityReminderDismissed', '1'); } catch (_) {}
+                    try { localStorage.setItem('spaceInactivityReminderDismissed', '1'); } catch (_) {}
                     inactivityReminder.remove();
                 });
                 const reminderTitle = document.createElement('strong');
