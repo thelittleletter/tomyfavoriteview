@@ -4072,13 +4072,15 @@
             wallPresenceTimer = setInterval(() => {
                 updateWallPresence(wallIsTyping);
             }, 12000);
-            wallPresencePollTimer = setInterval(loadWallPresence, 1200);
+            wallPresencePollTimer = setInterval(loadWallPresence, 2500);
             if (wallCallPollTimer) clearInterval(wallCallPollTimer);
             wallCallPollTimer = setInterval(checkIncomingVideoCall, 1800);
             refreshCallAlertsButton();
         }
 
         let wallLoadedMessages = [];
+        let wallMessagesPollBusy = false;
+        let wallPresenceSnapshot = null;
 
         function getSearchableWallText(message) {
             const parts = [message.author || 'Guest', message.body || '', message.attachment_caption || ''];
@@ -4139,7 +4141,9 @@
         });
 
         async function loadWallMessages(options = {}) {
-            if (!wallToken) return;
+            if (!wallToken || wallMessagesPollBusy) return;
+            if (document.visibilityState !== 'visible' && !options.forceRender && !options.forceBottom) return;
+            wallMessagesPollBusy = true;
             try {
                 const [result, historyResult] = await Promise.all([
                     callWallRpc('get_wall_messages', { p_token: wallToken }),
@@ -4166,19 +4170,21 @@
                 renderWallPinnedMessages(pinnedItems, chatItems);
                 if (historyResult.ok && Array.isArray(historyResult.events)) chatItems.push(...historyResult.events);
                 chatItems.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+                const nextSnapshot = JSON.stringify(chatItems);
+                const messagesChanged = nextSnapshot !== wallRenderedSnapshot;
                 wallLoadedMessages = chatItems;
-                updateWallMessageSearch();
+                if (messagesChanged) updateWallMessageSearch();
 
                 // Do not replace chat DOM while an edit form is open.
                 if (wallEditingMessageId !== null) return;
-
-                const nextSnapshot = JSON.stringify(chatItems);
-                if (!options.forceRender && nextSnapshot === wallRenderedSnapshot) return;
+                if (!options.forceRender && !messagesChanged) return;
                 wallRenderedSnapshot = nextSnapshot;
                 renderWallMessages(chatItems, options.forceBottom === true);
             } catch (error) {
                 spaceWallStatus.textContent = error.message || 'Unable to load messages.';
                 if ((error.message || '').toLowerCase().includes('expired')) logoutWall();
+            } finally {
+                wallMessagesPollBusy = false;
             }
         }
 
@@ -4791,7 +4797,7 @@
         }
 
         async function loadWallPresence() {
-            if (!wallToken || wallPresencePollBusy) return;
+            if (!wallToken || wallPresencePollBusy || document.visibilityState !== 'visible') return;
             wallPresencePollBusy = true;
             try {
                 const result = await callWallRpc('get_wall_presence', { p_token: wallToken });
@@ -4801,14 +4807,20 @@
                 const presence = document.getElementById('spacePresence');
                 const lastSeen = document.getElementById('spaceLastSeen');
                 const typing = document.getElementById('spaceTyping');
-                presence.replaceChildren();
+                const isOnline = Boolean(other && other.online);
+                const presenceLabel = other ? (other.display_name + (isOnline ? ' is online' : ' is offline')) : 'Your private space';
+                const lastSeenLabel = other && !isOnline && other.last_seen ? 'Last seen ' + new Date(other.last_seen).toLocaleString() : '';
+                const typingLabel = other && isOnline && other.is_typing ? (other.display_name + ' is typing…') : '';
+                const nextSnapshot = JSON.stringify([isOnline, presenceLabel, lastSeenLabel, typingLabel]);
+                if (nextSnapshot === wallPresenceSnapshot) return;
+                wallPresenceSnapshot = nextSnapshot;
                 const dot = document.createElement('span');
-                dot.className = 'space-presence-dot' + (other && other.online ? ' online' : '');
+                dot.className = 'space-presence-dot' + (isOnline ? ' online' : '');
                 const label = document.createElement('span');
-                label.textContent = other ? (other.display_name + (other.online ? ' is online' : ' is offline')) : 'Your private space';
-                presence.append(dot, label);
-                lastSeen.textContent = other && !other.online && other.last_seen ? 'Last seen ' + new Date(other.last_seen).toLocaleString() : '';
-                typing.textContent = other && other.online && other.is_typing ? (other.display_name + ' is typing…') : '';
+                label.textContent = presenceLabel;
+                presence.replaceChildren(dot, label);
+                lastSeen.textContent = lastSeenLabel;
+                typing.textContent = typingLabel;
             } catch (error) {
                 // Keep the last known status visible if polling briefly fails.
             } finally {
