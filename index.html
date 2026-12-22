@@ -988,6 +988,11 @@
 
         /* Night mode is limited to the private shared chat space. */
         .space-top-action-buttons { display:flex; align-items:center; gap:10px; }
+        .space-refresh-button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:36px; padding:7px 11px; border:1px solid #e5d8ce; border-radius:999px; background:transparent; color:var(--dark-rose); font:11px 'DM Sans',sans-serif; white-space:nowrap; }
+        .space-refresh-button:disabled { opacity:.65; cursor:wait; }
+        .space-refresh-button.refreshing .space-refresh-icon { display:inline-block; animation:spaceRefreshSpin .8s linear infinite; }
+        @keyframes spaceRefreshSpin { to { transform:rotate(360deg); } }
+        #spaceWallPanel.space-night-mode .space-refresh-button { border-color:#4b4653; color:#f0c4cc; }
         .space-theme-toggle { border:1px solid #e5d8ce; border-radius:999px; padding:7px 11px; text-decoration:none; }
         .space-message-reply-action { display:inline-flex; align-items:center; gap:5px; margin-top:12px; padding:6px 11px; border:1px solid #eadbd6; border-radius:999px; background:rgba(255,253,251,.8); color:var(--dark-rose); font:11px 'DM Sans',sans-serif; cursor:pointer; }
         .space-message-reply-action:hover { background:#f8e9e8; }
@@ -2536,6 +2541,7 @@
                 <div class="space-top-actions">
                     <span id="spaceSignedInAs">Signed in</span>
                     <div class="space-top-action-buttons">
+                        <button type="button" class="space-refresh-button" id="spaceRefreshChat" title="Refresh chat messages without reloading the page" aria-label="Refresh chat messages"><span class="space-refresh-icon" aria-hidden="true">↻</span><span>Refresh</span></button>
                         <button class="space-link-button space-theme-toggle" type="button" id="spaceThemeToggle" aria-pressed="false">☾ Night mode</button>
                         <div class="space-call-mode-buttons">
                             <button class="primary-button space-call-start" type="button" id="spaceStartAudioCall">☎️ Voice call</button>
@@ -4187,6 +4193,39 @@
             } finally {
                 wallMessagesPollBusy = false;
             }
+        }
+
+        // Refresh only the chat data; keep the signed-in session, calls, and page state intact.
+        const spaceRefreshChatButton = document.getElementById('spaceRefreshChat');
+        if (spaceRefreshChatButton) {
+            spaceRefreshChatButton.addEventListener('click', async () => {
+                if (!wallToken || spaceRefreshChatButton.disabled) return;
+                if (wallEditingMessageId !== null) {
+                    spaceWallStatus.textContent = 'Save or cancel your current edit before refreshing.';
+                    return;
+                }
+                spaceRefreshChatButton.disabled = true;
+                spaceRefreshChatButton.classList.add('refreshing');
+                spaceRefreshChatButton.setAttribute('aria-busy', 'true');
+                spaceWallStatus.textContent = 'Refreshing chat…';
+                try {
+                    // Let an automatic poll finish first instead of silently skipping this refresh.
+                    while (wallMessagesPollBusy) {
+                        await new Promise(resolve => window.setTimeout(resolve, 100));
+                    }
+                    await loadWallMessages({ forceRender: true });
+                    if (wallToken && !spaceWallStatus.textContent.toLowerCase().includes('unable') &&
+                        !spaceWallStatus.textContent.toLowerCase().includes('expired')) {
+                        spaceWallStatus.textContent = 'Chat refreshed. ♡';
+                    }
+                } catch (error) {
+                    spaceWallStatus.textContent = error.message || 'Unable to refresh chat.';
+                } finally {
+                    spaceRefreshChatButton.disabled = false;
+                    spaceRefreshChatButton.classList.remove('refreshing');
+                    spaceRefreshChatButton.removeAttribute('aria-busy');
+                }
+            });
         }
 
 
