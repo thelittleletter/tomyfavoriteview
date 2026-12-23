@@ -3248,6 +3248,7 @@
         let wallPresenceTimer = null;
         let wallPresencePollTimer = null;
         let wallTypingTimer = null;
+        let wallTypingStartTimer = null;
         let wallIsTyping = false;
         let wallSelectedImageData = null;
         let wallSelectedVideoFile = null;
@@ -4870,14 +4871,27 @@
 
         function scheduleWallTyping() {
             if (!wallToken) return;
-            if (!wallIsTyping) {
-                wallIsTyping = true;
-                updateWallPresence(true);
-            }
+            // Debounce the network notification until typing pauses briefly.
+            // The composer remains fully responsive; only the remote presence ping is delayed.
+            if (wallTypingStartTimer) clearTimeout(wallTypingStartTimer);
             if (wallTypingTimer) clearTimeout(wallTypingTimer);
+            if (!wallIsTyping) {
+                wallTypingStartTimer = setTimeout(() => {
+                    wallTypingStartTimer = null;
+                    if (!wallToken || wallIsTyping) return;
+                    wallIsTyping = true;
+                    updateWallPresence(true);
+                }, 300);
+            }
             wallTypingTimer = setTimeout(() => {
-                wallIsTyping = false;
-                updateWallPresence(false);
+                if (wallTypingStartTimer) {
+                    clearTimeout(wallTypingStartTimer);
+                    wallTypingStartTimer = null;
+                }
+                if (wallIsTyping) {
+                    wallIsTyping = false;
+                    updateWallPresence(false);
+                }
             }, 2200);
         }
 
@@ -5889,6 +5903,8 @@
                 clearWallReply();
                 wallIsTyping = false;
                 if (wallTypingTimer) clearTimeout(wallTypingTimer);
+                if (wallTypingStartTimer) clearTimeout(wallTypingStartTimer);
+                wallTypingStartTimer = null;
                 updateWallPresence(false);
                 await loadWallMessages({ forceBottom: true });
             } catch (error) {
@@ -5912,6 +5928,8 @@
             if (wallPresenceTimer) clearInterval(wallPresenceTimer);
             if (wallPresencePollTimer) clearInterval(wallPresencePollTimer);
             if (wallTypingTimer) clearTimeout(wallTypingTimer);
+            if (wallTypingStartTimer) clearTimeout(wallTypingStartTimer);
+            wallTypingStartTimer = null;
             wallPollTimer = null;
             wallPresenceTimer = null;
             wallPresencePollTimer = null;
