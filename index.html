@@ -4055,7 +4055,8 @@
         function enterWall(token, name) {
             document.body.classList.remove('site-locked');
             document.body.classList.add('site-space-open');
-            showPage('intro');
+            // Keep the signed-in user inside the dedicated Our Little Space page.
+            showPage('ourSpace');
             wallToken = token;
             resetWallIdleTimer();
             wallUser = name;
