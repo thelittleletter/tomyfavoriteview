@@ -4236,6 +4236,10 @@
                     const fetched = Array.isArray(page.messages) ? page.messages : [];
                     wallOlderMessages = wallOlderMessages.concat(fetched.filter(message => !existing.has(String(message.id))));
                     wallHasOlderMessages = page.has_more === true;
+                    // Wait for a background poll to finish so this history page is rendered immediately.
+                    while (wallMessagesPollBusy) {
+                        await new Promise(resolve => window.setTimeout(resolve, 80));
+                    }
                     await loadWallMessages({ forceRender: true });
                     requestAnimationFrame(() => { spaceMessages.scrollTop = oldTop + (spaceMessages.scrollHeight - oldHeight); });
                 } catch (error) {
