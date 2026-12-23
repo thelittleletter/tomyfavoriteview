@@ -1380,7 +1380,10 @@
 .space-attachment-tools { display:flex; align-items:center; flex-wrap:wrap; gap:9px; margin:8px 0 10px; }
 .space-attach-button { border:1px solid #e8d8d1; background:#fffaf6; color:var(--dark-rose); border-radius:999px; padding:10px 14px; font:12px 'DM Sans',sans-serif; }
 .space-attach-preview { display:flex; align-items:flex-start; gap:12px; padding:10px; margin:8px 0; border:1px solid #eadbd6; border-radius:12px; background:#fffaf6; }
-.space-attach-preview img { width:88px; height:88px; object-fit:cover; border-radius:9px; }
+.space-attach-preview img { width:auto; height:auto; max-width:180px; max-height:140px; object-fit:contain; object-position:center; border-radius:9px; background:#f1e9e4; flex:0 0 auto; }
+.space-attach-preview img.space-preview-landscape { width:180px; height:auto; max-height:112px; }
+.space-attach-preview img.space-preview-portrait { width:auto; height:140px; max-width:100px; }
+.space-attach-preview img.space-preview-square { width:104px; height:104px; }
 .space-attach-preview input { flex:1; min-width:0; border:1px solid #e5d8ce; border-radius:8px; padding:10px; font:13px 'DM Sans',sans-serif; }
 .space-image-viewer { position:fixed; inset:0; z-index:9999; display:none; align-items:center; justify-content:center; padding:20px; background:rgba(34,25,24,.88); }
 .space-image-viewer.visible { display:flex; }
@@ -5260,7 +5263,9 @@
             wallSelectedImageData = null;
             spaceImageInput.value = '';
             spaceImageCaption.value = '';
-            document.getElementById('spaceAttachmentPreviewImage').removeAttribute('src');
+            const previewImage = document.getElementById('spaceAttachmentPreviewImage');
+            previewImage.removeAttribute('src');
+            previewImage.classList.remove('space-preview-landscape', 'space-preview-portrait', 'space-preview-square');
             spaceAttachmentPreview.classList.add('space-hidden');
         }
         spaceImageInput.addEventListener('change', async () => {
@@ -5301,7 +5306,11 @@
                 }
                 if (data.length > 240000) throw new Error('This photo is still too large after compression. Please choose another image.');
                 wallSelectedImageData = data;
-                document.getElementById('spaceAttachmentPreviewImage').src = data;
+                const previewImage = document.getElementById('spaceAttachmentPreviewImage');
+                previewImage.classList.remove('space-preview-landscape', 'space-preview-portrait', 'space-preview-square');
+                const ratio = canvas.width / canvas.height;
+                previewImage.classList.add(ratio > 1.08 ? 'space-preview-landscape' : ratio < 0.92 ? 'space-preview-portrait' : 'space-preview-square');
+                previewImage.src = data;
                 spaceAttachmentPreview.classList.remove('space-hidden');
                 spaceWallStatus.textContent = 'Photo ready to send. ♡';
                 URL.revokeObjectURL(image.src);
