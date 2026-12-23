@@ -2706,7 +2706,7 @@
                 <div class="space-search">
                     <div class="space-search-input-wrap">
                         <span aria-hidden="true">⌕</span>
-                        <input id="spaceMessageSearch" type="search" placeholder="Search messages..." autocomplete="off" aria-label="Search messages">
+                        <input id="spaceMessageSearch" type="search" placeholder="Search last 24 hours..." autocomplete="off" aria-label="Search messages from the last 24 hours">
                         <button id="spaceSearchClear" type="button" aria-label="Clear message search" title="Clear search">×</button>
                     </div>
                     <div id="spaceSearchResults" class="space-search-results space-hidden" role="status" aria-live="polite"></div>
@@ -4068,7 +4068,7 @@
             document.getElementById('changeNicknamePanel').classList.add('space-hidden');
             showSpacePanel('wall');
             spaceWallStatus.textContent = '';
-            // A newly opened chat always starts at the latest messages, not the beginning.
+            // The server returns only the last 24 hours; open at the newest message.
             loadWallMessages({ forceBottom: true });
             if (wallPollTimer) clearInterval(wallPollTimer);
             wallPollTimer = setInterval(loadWallMessages, 10000);
