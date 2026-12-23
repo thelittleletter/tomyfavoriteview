@@ -2118,6 +2118,142 @@
             body.site-space-open #ourSpace .space-composer textarea { min-height: 44px !important; max-height: 76px; }
         }
 
+
+        /* FINAL COMPACT CHAT LAYOUT — keep every control inside the phone viewport. */
+        body.site-space-open #ourSpace #spaceWallPanel:not(.space-hidden) {
+            display: flex !important;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+            max-height: 100%;
+            overflow: hidden !important;
+            box-sizing: border-box;
+        }
+        /* These controls are already available from the three-dot menu. */
+        body.site-space-open #ourSpace .space-management,
+        body.site-space-open #ourSpace .space-preferences,
+        body.site-space-open #ourSpace .space-actions:has(#spaceOpenMediaLibrary) {
+            display: none !important;
+        }
+        body.site-space-open #ourSpace .space-top-actions {
+            display: flex;
+            flex: 0 0 auto;
+            align-items: center;
+            flex-wrap: nowrap !important;
+            min-width: 0;
+            max-width: 100%;
+            margin: 0 0 4px !important;
+            gap: 6px;
+            overflow: hidden;
+        }
+        body.site-space-open #ourSpace .space-top-actions > #spaceSignedInAs {
+            flex: 0 1 auto;
+            min-width: 0;
+            max-width: 28%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 10px;
+        }
+        body.site-space-open #ourSpace .space-top-action-buttons {
+            display: flex;
+            flex: 1 1 auto;
+            flex-wrap: nowrap !important;
+            justify-content: flex-end;
+            align-items: center;
+            min-width: 0;
+            width: auto !important;
+            gap: 4px;
+            overflow-x: auto;
+            overflow-y: hidden;
+            scrollbar-width: none;
+        }
+        body.site-space-open #ourSpace .space-top-action-buttons::-webkit-scrollbar { display: none; }
+        body.site-space-open #ourSpace .space-call-mode-buttons {
+            display: flex;
+            flex: 0 0 auto;
+            flex-wrap: nowrap;
+            align-items: center;
+            gap: 4px;
+        }
+        body.site-space-open #ourSpace .space-top-action-buttons > button,
+        body.site-space-open #ourSpace .space-call-mode-buttons > button,
+        body.site-space-open #ourSpace .space-more-menu-button {
+            flex: 0 0 auto;
+            min-height: 32px;
+            padding: 6px 9px;
+            font-size: 10px;
+            white-space: nowrap;
+        }
+        body.site-space-open #ourSpace .space-wall-headerline {
+            flex: 0 0 auto;
+            min-height: 14px;
+            margin: 2px 0 !important;
+            font-size: 10px;
+        }
+        body.site-space-open #ourSpace .space-typing {
+            flex: 0 0 auto;
+            min-height: 0;
+            margin: 0 0 2px !important;
+            font-size: 10px;
+        }
+        body.site-space-open #ourSpace .space-search {
+            flex: 0 0 auto;
+            margin: 3px 0 5px !important;
+        }
+        body.site-space-open #ourSpace .space-search-input-wrap { min-height: 34px; }
+        body.site-space-open #ourSpace #spacePinnedMessages { flex: 0 0 auto; max-height: 44px; overflow: auto; }
+        body.site-space-open #ourSpace .space-messages-wrap {
+            display: flex;
+            flex: 1 1 0 !important;
+            min-height: 0 !important;
+            height: 0;
+            max-height: none;
+            overflow: hidden;
+        }
+        body.site-space-open #ourSpace #spaceLoadOlderMessages {
+            flex: 0 0 auto;
+            min-height: 28px;
+            padding: 5px 8px;
+            margin: 0 0 4px !important;
+            font-size: 10px;
+        }
+        body.site-space-open #ourSpace .space-messages {
+            flex: 1 1 0 !important;
+            min-height: 0 !important;
+            height: 0 !important;
+            max-height: none !important;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+        }
+        body.site-space-open #ourSpace .space-composer {
+            flex: 0 0 auto;
+            min-height: 0;
+            margin: 5px 0 0 !important;
+            padding-bottom: max(0px, env(safe-area-inset-bottom));
+        }
+        body.site-space-open #ourSpace .space-composer .space-field { margin: 0 !important; }
+        body.site-space-open #ourSpace .space-composer .space-field > label { display: none; }
+        body.site-space-open #ourSpace .space-composer textarea {
+            min-height: 42px !important;
+            max-height: 68px !important;
+            padding: 8px 10px !important;
+        }
+        body.site-space-open #ourSpace .space-composer-toolbar { margin-top: 4px; gap: 5px; }
+        @media (max-width: 700px) {
+            body.site-space-open #ourSpace .space-container {
+                padding: max(4px, env(safe-area-inset-top)) 5px max(4px, env(safe-area-inset-bottom)) !important;
+            }
+            body.site-space-open #ourSpace #spaceWallPanel:not(.space-hidden) { padding: 3px !important; }
+            body.site-space-open #ourSpace .space-top-actions > #spaceSignedInAs { max-width: 22%; }
+            body.site-space-open #ourSpace .space-top-action-buttons { gap: 3px; }
+            body.site-space-open #ourSpace .space-top-action-buttons > button,
+            body.site-space-open #ourSpace .space-call-mode-buttons > button,
+            body.site-space-open #ourSpace .space-more-menu-button { padding: 5px 7px; font-size: 9px; }
+            body.site-space-open #ourSpace .space-messages { padding: 6px 4px !important; }
+            body.site-space-open #ourSpace .space-composer textarea { min-height: 40px !important; max-height: 62px !important; }
+        }
+
 </style>
 </head>
 
