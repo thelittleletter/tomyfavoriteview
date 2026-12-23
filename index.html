@@ -4054,10 +4054,10 @@
 
         function enterWall(token, name) {
             document.body.classList.remove('site-locked');
-            document.body.classList.add('site-space-open');
-            // Keep the signed-in user inside the dedicated Our Little Space page.
-            showPage('ourSpace');
+            // Set the session before showPage: its layout handler checks wallToken
+            // to keep the signed-in chat locked to the viewport.
             wallToken = token;
+            showPage('ourSpace');
             resetWallIdleTimer();
             wallUser = name;
             wallCurrentUserId = null;
