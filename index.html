@@ -4221,7 +4221,7 @@
                 const oldest = current.reduce((a,b) => new Date(a.created_at) < new Date(b.created_at) || (a.created_at === b.created_at && Number(a.id) < Number(b.id)) ? a : b);
                 const oldTop = spaceMessages.scrollTop;
                 const oldHeight = spaceMessages.scrollHeight;
-                spaceLoadingOlderMessages = true;
+                wallLoadingOlderMessages = true;
                 spaceLoadOlderMessagesButton.disabled = true;
                 spaceLoadOlderMessagesButton.textContent = 'Loading older messages…';
                 try {
