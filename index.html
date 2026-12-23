@@ -2716,6 +2716,7 @@
                     <button type="button" class="secondary-button" id="spaceOpenMediaLibrary">🖼️ Shared media &amp; albums</button>
                 </div>
                 <div class="space-messages-wrap">
+                    <button type="button" class="secondary-button space-hidden" id="spaceLoadOlderMessages" style="display:block;width:100%;margin:0 0 10px;">Load older messages</button>
                     <div class="space-messages" id="spaceMessages" aria-live="polite">
                         <p class="space-empty">Your messages will appear here.</p>
                     </div>
@@ -4062,6 +4063,10 @@
             wallPresenceSnapshot = null;
             wallEditingMessageId = null;
             wallMediaAlbums = [];
+            wallOlderMessages = [];
+            wallHasOlderMessages = true;
+            const olderButton = document.getElementById("spaceLoadOlderMessages");
+            if (olderButton) { olderButton.classList.add("space-hidden"); olderButton.textContent = "Load older messages"; }
             if (spaceMediaLibrary) spaceMediaLibrary.classList.add('space-hidden');
             wallVideoCache.clear();
             document.getElementById('spaceSignedInAs').textContent = 'Signed in as ' + name;
@@ -4087,6 +4092,9 @@
         }
 
         let wallLoadedMessages = [];
+        let wallOlderMessages = [];
+        let wallHasOlderMessages = true;
+        let wallLoadingOlderMessages = false;
         let wallMessagesPollBusy = false;
         let wallPresenceSnapshot = null;
 
@@ -4170,7 +4178,9 @@
                 const extrasResult = await callWallRpc('get_wall_message_extras', { p_token: wallToken }).catch(() => ({ ok: false }));
                 const readMap = extrasResult && extrasResult.ok && extrasResult.reads ? extrasResult.reads : {};
                 const pinnedItems = extrasResult && extrasResult.ok && Array.isArray(extrasResult.pins) ? extrasResult.pins : [];
-                const chatItems = Array.isArray(result.messages) ? result.messages.slice() : [];
+                const recentItems = Array.isArray(result.messages) ? result.messages.slice() : [];
+                const recentIds = new Set(recentItems.map(message => String(message.id)));
+                const chatItems = wallOlderMessages.filter(message => !recentIds.has(String(message.id))).concat(recentItems);
                 chatItems.forEach(message => {
                     message.read_at = readMap[String(message.id)] || null;
                     message.is_pinned = pinnedItems.some(pin => String(pin.message_id) === String(message.id));
@@ -4188,12 +4198,55 @@
                 if (!options.forceRender && !messagesChanged) return;
                 wallRenderedSnapshot = nextSnapshot;
                 renderWallMessages(chatItems, options.forceBottom === true);
+                const olderButton = document.getElementById("spaceLoadOlderMessages");
+                if (olderButton) {
+                    const oldest = chatItems.filter(message => message.created_at && message.id).sort((a,b) => new Date(a.created_at)-new Date(b.created_at) || Number(a.id)-Number(b.id))[0];
+                    olderButton.classList.toggle("space-hidden", !oldest || !wallHasOlderMessages);
+                }
             } catch (error) {
                 spaceWallStatus.textContent = error.message || 'Unable to load messages.';
                 if ((error.message || '').toLowerCase().includes('expired')) logoutWall();
             } finally {
                 wallMessagesPollBusy = false;
             }
+        }
+
+        // Older history is fetched in small pages without leaving the PIN-protected chat.
+        const spaceLoadOlderMessagesButton = document.getElementById('spaceLoadOlderMessages');
+        if (spaceLoadOlderMessagesButton) {
+            spaceLoadOlderMessagesButton.addEventListener('click', async () => {
+                if (!wallToken || wallLoadingOlderMessages || !wallHasOlderMessages) return;
+                const current = wallLoadedMessages.filter(message => message.created_at && message.id);
+                if (!current.length) return;
+                const oldest = current.reduce((a,b) => new Date(a.created_at) < new Date(b.created_at) || (a.created_at === b.created_at && Number(a.id) < Number(b.id)) ? a : b);
+                const oldTop = spaceMessages.scrollTop;
+                const oldHeight = spaceMessages.scrollHeight;
+                spaceLoadingOlderMessages = true;
+                spaceLoadOlderMessagesButton.disabled = true;
+                spaceLoadOlderMessagesButton.textContent = 'Loading older messages…';
+                try {
+                    const page = await callWallRpc('get_older_wall_messages', {
+                        p_token: wallToken,
+                        p_before_created_at: oldest.created_at,
+                        p_before_id: oldest.id,
+                        p_limit: 50
+                    });
+                    if (!page.ok) throw new Error(page.error || 'Unable to load older messages.');
+                    const existing = new Set(wallLoadedMessages.map(message => String(message.id)));
+                    const fetched = Array.isArray(page.messages) ? page.messages : [];
+                    wallOlderMessages = wallOlderMessages.concat(fetched.filter(message => !existing.has(String(message.id))));
+                    wallHasOlderMessages = page.has_more === true;
+                    await loadWallMessages({ forceRender: true });
+                    requestAnimationFrame(() => { spaceMessages.scrollTop = oldTop + (spaceMessages.scrollHeight - oldHeight); });
+                } catch (error) {
+                    spaceWallStatus.textContent = error.message || 'Unable to load older messages.';
+                } finally {
+                    wallLoadingOlderMessages = false;
+                    spaceLoadOlderMessagesButton.disabled = false;
+                    spaceLoadOlderMessagesButton.textContent = wallHasOlderMessages ? 'Load older messages' : 'You’re all caught up';
+                    spaceLoadOlderMessagesButton.classList.toggle('space-hidden', !wallHasOlderMessages);
+                }
+            });
         }
 
         // Refresh only the chat data; keep the signed-in session, calls, and page state intact.
