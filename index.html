@@ -3749,12 +3749,28 @@
             for (const candidate of queued) { try { await wallPeerConnection.addIceCandidate(candidate); } catch (error) { console.warn(error); } }
         };
         const prepareCallMedia = async () => {
-            if (!navigator.mediaDevices?.getUserMedia) throw new Error('Microphone and camera access require HTTPS and a browser that supports media capture. Please open this site in Safari and allow access.');
-            if (typeof RTCPeerConnection !== 'function') throw new Error('This browser does not support browser-to-browser calls. Please update Safari to the latest iOS version.');
+            if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera and microphone access require HTTPS and a browser that supports media capture. Please open this site in Chrome and check its camera and microphone permissions.');
+            if (typeof RTCPeerConnection !== 'function') throw new Error('This browser does not support browser-to-browser calls. Please update Chrome.');
             const audioConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
             wallCallFacingMode = 'user';
-            const videoConstraints = wallCallType === 'video' ? { facingMode: { ideal: wallCallFacingMode }, width: { ideal: 640, max: 960 }, height: { ideal: 360, max: 540 }, frameRate: { ideal: 20, max: 24 } } : false;
-            wallLocalStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: videoConstraints });
+            const preferredVideoConstraints = { facingMode: { ideal: wallCallFacingMode }, width: { ideal: 640, max: 960 }, height: { ideal: 360, max: 540 }, frameRate: { ideal: 20, max: 24 } };
+            if (wallCallType === 'video') {
+                try {
+                    wallLocalStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: preferredVideoConstraints });
+                } catch (preferredVideoError) {
+                    console.warn('Preferred camera settings were rejected; retrying with browser defaults.', preferredVideoError);
+                    try {
+                        wallLocalStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: true });
+                    } catch (fallbackVideoError) {
+                        const detail = fallbackVideoError?.message || preferredVideoError?.message || 'Chrome could not start the camera.';
+                        const error = new Error('Could not start the camera on this device. Check that no other app is using it, then try again. Details: ' + detail);
+                        error.name = fallbackVideoError?.name || preferredVideoError?.name || 'CameraStartError';
+                        throw error;
+                    }
+                }
+            } else {
+                wallLocalStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false });
+            }
             localCallVideo.srcObject = wallLocalStream;
             localCallVideo.classList.toggle('is-front-camera', wallCallFacingMode === 'user');
             remoteCallVideo.muted = true;
