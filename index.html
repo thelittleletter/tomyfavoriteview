@@ -1899,6 +1899,41 @@
             #spaceCallPanel.is-fullscreen.audio-only .space-call-heading p { margin-top: 12px; }
         }
 
+        /* iOS Safari video-call sizing: preserve the complete remote frame in custom fullscreen. */
+        @supports (-webkit-touch-callout: none) {
+            #spaceCallPanel.space-call-panel.is-fullscreen {
+                width: 100vw;
+                height: 100vh;
+                height: 100dvh;
+                min-height: 0;
+                overflow: hidden;
+            }
+            #spaceCallPanel.is-fullscreen .space-call-videos {
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                min-width: 0;
+                min-height: 0;
+                overflow: hidden;
+            }
+            #spaceCallPanel.is-fullscreen .space-call-videos #spaceRemoteVideo {
+                position: absolute;
+                inset: 0;
+                display: block;
+                width: 100%;
+                height: 100%;
+                min-width: 0;
+                min-height: 0;
+                max-width: none;
+                max-height: none;
+                aspect-ratio: auto;
+                object-fit: contain;
+                object-position: center center;
+                border-radius: 0;
+            }
+        }
+
         /* iOS Safari interaction and scrolling compatibility */
         @supports (-webkit-touch-callout: none) {
             html, body { -webkit-text-size-adjust: 100%; }
