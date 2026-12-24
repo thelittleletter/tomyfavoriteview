@@ -2811,7 +2811,7 @@
                         <input id="spaceVideoInput" type="file" accept="video/mp4,video/quicktime,video/webm">
                         <input id="spaceFileInput" type="file" accept=".gif,.pdf,.txt,.rtf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,image/gif,application/pdf,text/plain,application/rtf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/zip,application/x-zip-compressed">
                     </div>
-                    <p class="space-help">Photos are resized before sending (up to 600 KB). Videos up to 50 MB. Files and GIFs up to 25 MB.</p>
+                    <p class="space-help">Photos up to 10 MB per image (kept at high resolution with light compression only when needed). Videos up to 50 MB. Files and GIFs up to 25 MB.</p>
                     <div id="spaceAttachmentPreview" class="space-attach-preview space-hidden">
                         <img id="spaceAttachmentPreviewImage" alt="Photo preview">
                         <input id="spaceImageCaption" type="text" maxlength="180" placeholder="Add a caption (optional)">
@@ -5331,8 +5331,8 @@
                 clearWallAttachment();
                 return;
             }
-            if (file.size > 12 * 1024 * 1024) {
-                spaceWallStatus.textContent = 'Please choose a photo smaller than 12 MB.';
+            if (file.size > 10 * 1024 * 1024) {
+                spaceWallStatus.textContent = 'Please choose a photo no larger than 10 MB.';
                 clearWallAttachment();
                 return;
             }
@@ -5346,20 +5346,23 @@
                     img.onerror = reject;
                     img.src = URL.createObjectURL(file);
                 });
-                const maxSide = 960;
+                const maxSide = 2560;
                 const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
                 const canvas = document.createElement('canvas');
                 canvas.width = Math.max(1, Math.round(image.width * scale));
                 canvas.height = Math.max(1, Math.round(image.height * scale));
                 const context = canvas.getContext('2d');
+                context.imageSmoothingEnabled = true;
+                context.imageSmoothingQuality = 'high';
                 context.drawImage(image, 0, 0, canvas.width, canvas.height);
-                let quality = 0.72;
+                let quality = 0.92;
                 let data = canvas.toDataURL('image/jpeg', quality);
-                while (data.length > 240000 && quality > 0.34) {
-                    quality -= 0.07;
+                const maxDataUrlLength = 14000000;
+                while (data.length > maxDataUrlLength && quality > 0.55) {
+                    quality = Math.max(0.55, quality - 0.04);
                     data = canvas.toDataURL('image/jpeg', quality);
                 }
-                if (data.length > 240000) throw new Error('This photo is still too large after compression. Please choose another image.');
+                if (data.length > maxDataUrlLength) throw new Error('This photo is still too large after preparation. Please choose an image under 10 MB.');
                 wallSelectedImageData = data;
                 const previewImage = document.getElementById('spaceAttachmentPreviewImage');
                 previewImage.classList.remove('space-preview-landscape', 'space-preview-portrait', 'space-preview-square');
