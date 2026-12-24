@@ -1012,9 +1012,10 @@
         #spaceWallPanel.space-night-mode .space-call-panel .space-call-meta { color:#c5bdc9; }
         .space-call-videos { position:relative; display:grid; grid-template-columns:1fr; gap:8px; margin-top:12px; }
         .space-call-videos video { display:block; width:100%; max-height:55vh; aspect-ratio:16/9; object-fit:cover; background:#20232c; border-radius:12px; }
-        /* Keep the remote participant unmirrored; mirror only the local selfie preview. */
+        /* Rear-camera preview stays natural; only mirror the front-camera selfie preview. */
         #spaceRemoteVideo { transform: none !important; -webkit-transform: none !important; }
-        #spaceLocalVideo { transform: scaleX(-1) !important; -webkit-transform: scaleX(-1) !important; }
+        #spaceLocalVideo { transform: none !important; -webkit-transform: none !important; }
+        #spaceLocalVideo.is-front-camera { transform: scaleX(-1) !important; -webkit-transform: scaleX(-1) !important; }
         .space-call-panel.audio-only .space-call-videos { display:none; }
         .space-call-panel.audio-only #spaceCallCamera { display:none; }
         .space-call-mode-buttons { display:flex; flex-wrap:wrap; align-items:center; gap:7px; }
@@ -1126,9 +1127,10 @@
             transition:opacity .2s ease, visibility .2s ease;
         }
         #spaceCallPanel.is-fullscreen .space-call-videos { cursor:pointer; touch-action:manipulation; }
-        /* The remote participant must never be mirrored, including in native PiP. */
+        /* Keep the rear-camera preview natural; mirror only the front-camera selfie preview. */
         #spaceRemoteVideo { transform:none !important; -webkit-transform:none !important; }
-        #spaceLocalVideo { transform:scaleX(-1) !important; -webkit-transform:scaleX(-1) !important; }
+        #spaceLocalVideo { transform:none !important; -webkit-transform:none !important; }
+        #spaceLocalVideo.is-front-camera { transform:scaleX(-1) !important; -webkit-transform:scaleX(-1) !important; }
 
         /* MOBILE RESPONSIVENESS */
 
@@ -3754,6 +3756,7 @@
             const videoConstraints = wallCallType === 'video' ? { facingMode: { ideal: wallCallFacingMode }, width: { ideal: 640, max: 960 }, height: { ideal: 360, max: 540 }, frameRate: { ideal: 20, max: 24 } } : false;
             wallLocalStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: videoConstraints });
             localCallVideo.srcObject = wallLocalStream;
+            localCallVideo.classList.toggle('is-front-camera', wallCallFacingMode === 'user');
             remoteCallVideo.muted = true;
             callPanel.classList.toggle('audio-only', wallCallType === 'audio');
             document.getElementById('spaceCallReactions').classList.toggle('space-hidden', wallCallType !== 'video');
@@ -4030,6 +4033,7 @@
                 oldTrack?.stop();
                 localCallVideo.srcObject = wallLocalStream;
                 wallCallFacingMode = nextFacing;
+                localCallVideo.classList.toggle('is-front-camera', wallCallFacingMode === 'user');
                 document.getElementById('spaceCallCamera').textContent = '📷 Camera off';
             } catch (error) {
                 callStatusText.textContent = error.name === 'OverconstrainedError' ? 'The other camera is unavailable.' : (error.message || 'Unable to switch camera.');
