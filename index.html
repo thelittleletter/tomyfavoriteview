@@ -3530,7 +3530,7 @@
         // Private one-to-one WebRTC calling, authenticated by the existing wall session token.
         let wallCallId = null, wallCallRole = null, wallCallType = null, wallPeerConnection = null, wallLocalStream = null;
         let wallIceRestartTimer = null, wallIceRestartAttempts = 0, wallIceRestartBusy = false;
-        let wallCallPollTimer = null, wallSignalPollTimer = null, wallSignalCursor = 0, wallCallBusy = false;
+        let wallCallPollTimer = null, wallSignalPollTimer = null, wallSignalCursor = 0, wallCallBusy = false, wallCallHeartbeatTimer = null;
         let wallPendingIce = [], wallRemoteDescriptionReady = false;
         let wallCallStartedAt = 0, wallCallDurationTimer = null, wallCallStatsTimer = null;
         let wallCallFacingMode = 'user', wallCallLastStats = null, wallCallStatsBusy = false;
@@ -3546,6 +3546,21 @@
         const callQualityText = document.getElementById('spaceCallQuality');
         const callHeartLayer = document.getElementById('spaceCallHeartLayer');
         const callRpc = (name, args) => callWallRpc(name, { p_token: wallToken, ...args });
+        const startCallHeartbeat = () => {
+            if (wallCallHeartbeatTimer) clearInterval(wallCallHeartbeatTimer);
+            wallCallHeartbeatTimer = setInterval(async () => {
+                if (!wallCallId || !wallToken) return;
+                try {
+                    const result = await callRpc('heartbeat_video_call', { p_call_id: wallCallId });
+                    if (!result?.ok) {
+                        callStatusText.textContent = result?.error || 'The call session expired.';
+                        await stopCallMedia();
+                    }
+                } catch (error) {
+                    console.warn('Call heartbeat failed:', error);
+                }
+            }, 30000);
+        };
         const callAlertsButton = document.getElementById('spaceEnableCallAlerts');
         const refreshCallAlertsButton = () => {
             if (!callAlertsButton) return;
@@ -3737,6 +3752,8 @@
         });
         document.addEventListener('fullscreenchange', updateCallPipButton);
         const stopCallMedia = async (resumeIdle = true) => {
+            if (wallCallHeartbeatTimer) clearInterval(wallCallHeartbeatTimer);
+            wallCallHeartbeatTimer = null;
             if (wallCallPollTimer) clearInterval(wallCallPollTimer);
             if (wallSignalPollTimer) clearInterval(wallSignalPollTimer);
             if (wallCallDurationTimer) clearInterval(wallCallDurationTimer);
@@ -3784,6 +3801,7 @@
             for (const candidate of queued) { try { await wallPeerConnection.addIceCandidate(candidate); } catch (error) { console.warn(error); } }
         };
         const prepareCallMedia = async () => {
+            startCallHeartbeat();
             if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera and microphone access require HTTPS and a browser that supports media capture. Please open this site in Chrome and check its camera and microphone permissions.');
             if (typeof RTCPeerConnection !== 'function') throw new Error('This browser does not support browser-to-browser calls. Please update Chrome.');
             const audioConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
