@@ -3653,8 +3653,21 @@
             wallCallStatsTimer = setInterval(monitorCallQuality, 5000);
             monitorCallQuality();
         };
+        // Do not let a Bluetooth headset's media-session hang-up command end a call.
+        // The visible in-app End call button remains the deliberate way to hang up.
+        const setCallHangupActionBlocked = blocked => {
+            try {
+                if (navigator.mediaSession?.setActionHandler) {
+                    navigator.mediaSession.setActionHandler('hangup', blocked ? () => {} : null);
+                }
+            } catch (error) {
+                // Some browsers do not expose the Media Session hangup action.
+                console.debug('Media Session hangup blocking is unavailable:', error);
+            }
+        };
         const showCallPanel = visible => {
             callPanel.classList.toggle('space-hidden', !visible);
+            setCallHangupActionBlocked(visible);
             if (!visible) setCallFullscreen(false);
         };
         const callFullscreenButton = document.getElementById('spaceCallFullscreen');
