@@ -4926,14 +4926,23 @@
                 moreTrigger.setAttribute('aria-expanded', 'false');
                 const moreMenu = document.createElement('div');
                 moreMenu.className = 'space-more-menu';
+                // Keep the message menu outside the transformed/clipped chat tree.
+                const closeMoreMenu = () => {
+                    moreMenu.classList.remove('visible');
+                    moreTrigger.setAttribute('aria-expanded', 'false');
+                    moreMenu.style.cssText = '';
+                    if (moreWrap.isConnected && moreMenu.parentElement !== moreWrap) moreWrap.appendChild(moreMenu);
+                };
+                document.addEventListener('pointerdown', event => {
+                    if (moreMenu.classList.contains('visible') && !moreMenu.contains(event.target) && !moreTrigger.contains(event.target)) closeMoreMenu();
+                }, true);
                 const addAction = (label, className, handler) => {
                     const button = document.createElement('button');
                     button.type = 'button';
                     button.className = className;
                     button.textContent = label;
                     button.addEventListener('click', () => {
-                        moreMenu.classList.remove('visible');
-                        moreTrigger.setAttribute('aria-expanded', 'false');
+                        closeMoreMenu();
                         handler();
                     });
                     moreMenu.appendChild(button);
@@ -4945,31 +4954,28 @@
                 }
                 addAction('Delete', 'space-delete-button', () => deleteWallMessage(message.id));
                 moreTrigger.addEventListener('click', event => {
+                    event.preventDefault();
                     event.stopPropagation();
-                    const isOpen = !moreMenu.classList.contains('visible');
+                    if (moreMenu.classList.contains('visible')) {
+                        closeMoreMenu();
+                        return;
+                    }
                     reactionMenu.classList.remove('visible');
                     reactionTrigger.setAttribute('aria-expanded', 'false');
-                    if (isOpen) {
-                        // Viewport positioning prevents clipping by message and scroll containers.
-                        const triggerRect = moreTrigger.getBoundingClientRect();
-                        const menuWidth = Math.min(180, window.innerWidth - 24);
-                        moreMenu.style.position = 'fixed';
-                        moreMenu.style.width = menuWidth + 'px';
-                        moreMenu.style.minWidth = '0';
-                        moreMenu.style.maxWidth = 'calc(100vw - 24px)';
-                        moreMenu.style.right = 'auto';
-                        const left = Math.max(12, Math.min(triggerRect.right - menuWidth, window.innerWidth - menuWidth - 12));
-                        const estimatedHeight = moreMenu.scrollHeight || 150;
-                        const top = triggerRect.bottom + estimatedHeight + 12 <= window.innerHeight
-                            ? triggerRect.bottom + 6
-                            : Math.max(12, triggerRect.top - estimatedHeight - 6);
-                        moreMenu.style.left = left + 'px';
-                        moreMenu.style.top = top + 'px';
-                    } else {
-                        ['position','left','top','width','minWidth','maxWidth','right'].forEach(property => moreMenu.style[property] = '');
-                    }
-                    moreMenu.classList.toggle('visible', isOpen);
-                    moreTrigger.setAttribute('aria-expanded', String(isOpen));
+                    document.body.appendChild(moreMenu);
+                    moreMenu.classList.add('visible');
+                    moreMenu.style.cssText = 'position:fixed!important;display:flex!important;flex-direction:column!important;z-index:2147483000!important;box-sizing:border-box;min-width:150px;max-width:calc(100vw - 24px);max-height:60vh;overflow-y:auto;';
+                    const rect = moreTrigger.getBoundingClientRect();
+                    const width = Math.min(180, window.innerWidth - 24);
+                    moreMenu.style.width = width + 'px';
+                    const height = moreMenu.getBoundingClientRect().height || 120;
+                    const left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12));
+                    const top = rect.bottom + height + 12 <= window.innerHeight
+                        ? rect.bottom + 6
+                        : Math.max(12, rect.top - height - 6);
+                    moreMenu.style.left = left + 'px';
+                    moreMenu.style.top = top + 'px';
+                    moreTrigger.setAttribute('aria-expanded', 'true');
                 });
                 moreWrap.append(moreTrigger, moreMenu);
                 timeTools.append(time, reactionTrigger, moreWrap);
