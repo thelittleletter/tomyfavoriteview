@@ -4787,16 +4787,21 @@
             const previousScrollTop = spaceMessages.scrollTop;
             const restoreMessageScroll = () => {
                 const maxScrollTop = Math.max(0, spaceMessages.scrollHeight - spaceMessages.clientHeight);
-                spaceMessages.scrollTop = forceBottom ? maxScrollTop : Math.min(previousScrollTop, maxScrollTop);
+                if (forceBottom) spaceMessages.scrollTop = maxScrollTop;
+                else spaceMessages.scrollTop = Math.min(previousScrollTop, maxScrollTop);
                 updateSpaceScrollButton();
             };
-            // Restore immediately after the replacement nodes have been appended.
             const scheduleMessageScrollRestore = restoreMessageScroll;
 
-            // Keep existing media nodes across polling so playback is never reset.
+            // Reconcile by message ID instead of destroying the entire chat list.
+            // Unchanged cards stay mounted, so reactions/pins/polls cannot reset the reader's position.
+            const existingCards = new Map(Array.from(spaceMessages.querySelectorAll('.space-message[data-message-id]')).map(card => [card.dataset.messageId, card]));
             const existingVideos = new Map(Array.from(spaceMessages.querySelectorAll('video[data-message-id]')).map(video => [video.dataset.messageId, video]));
             const existingAudios = new Map(Array.from(spaceMessages.querySelectorAll('audio[data-message-id]')).map(audio => [audio.dataset.messageId, audio]));
-            spaceMessages.replaceChildren();
+            const mediaOrigins = new Map();
+            [...existingVideos.values(), ...existingAudios.values()].forEach(media => {
+                mediaOrigins.set(media, { parent: media.parentNode, next: media.nextSibling });
+            });
             // Dismissible reminder resets at 12:00 AM Philippines time each calendar day.
             let reminderDismissedToday = false;
             try {
@@ -4848,6 +4853,7 @@
                 const card = document.createElement('article');
                 card.className = 'space-message ' + (isOwnMessage ? 'own' : 'other') + (message.parent_id ? ' reply' : '');
                 card.dataset.messageId = String(message.id);
+                card.dataset.renderSignature = JSON.stringify(message);
                 if (message.parent_id) {
                     const parent = byId.get(String(message.parent_id));
                     const quote = document.createElement('button');
@@ -5211,7 +5217,36 @@
 
                 messageFragment.appendChild(card);
             });
-            spaceMessages.appendChild(messageFragment);
+            // Keep old DOM nodes for messages whose data has not changed.
+            // If a media element was temporarily moved while building a candidate card,
+            // put it back exactly where it was before retaining the original card.
+            const desiredCards = Array.from(messageFragment.children);
+            const desiredNodes = desiredCards.map(candidate => {
+                const previous = existingCards.get(candidate.dataset.messageId);
+                if (!previous || previous.dataset.renderSignature !== candidate.dataset.renderSignature) return candidate;
+                candidate.querySelectorAll('video[data-message-id], audio[data-message-id]').forEach(media => {
+                    const origin = mediaOrigins.get(media);
+                    if (origin && origin.parent && origin.parent.isConnected) {
+                        if (origin.next && origin.next.parentNode === origin.parent) origin.parent.insertBefore(media, origin.next);
+                        else origin.parent.appendChild(media);
+                    }
+                });
+                return previous;
+            });
+
+            const keep = new Set(desiredNodes);
+            Array.from(spaceMessages.children).forEach(child => {
+                if (child.classList && child.classList.contains('space-message') && !keep.has(child)) child.remove();
+                else if (child.classList && child.classList.contains('space-empty')) child.remove();
+            });
+            desiredNodes.forEach((node, index) => {
+                const current = spaceMessages.children[index] || null;
+                if (current !== node) spaceMessages.insertBefore(node, current);
+            });
+            // Remove any stale message nodes left after reordering.
+            Array.from(spaceMessages.children).forEach(child => {
+                if (child.classList && child.classList.contains('space-message') && !keep.has(child)) child.remove();
+            });
             scheduleMessageScrollRestore();
         }
 
