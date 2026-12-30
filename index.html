@@ -4811,8 +4811,11 @@
                 }
                 updateSpaceScrollButton();
             };
+            // Restore synchronously after the new message nodes are appended.
+            // Deferring this across animation frames lets the browser paint the
+            // temporary scroll position first, producing a visible jump/flicker.
             const scheduleMessageScrollRestore = () => {
-                requestAnimationFrame(() => requestAnimationFrame(restoreMessageScroll));
+                restoreMessageScroll();
             };
 
             // Keep existing media nodes across polling so playback is never reset.
