@@ -4780,43 +4780,18 @@
             wallReminderMessages = messages;
             if (!wallReminderMidnightTimer) scheduleWallReminderMidnightRefresh();
 
-            // Capture the user's reading position before rebuilding the message DOM.
-            // Disable native browser scroll anchoring in CSS; restore one deliberate
-            // anchor after layout so taps/actions cannot pull the list toward the top.
+            // Keep the message scroller at the exact same numeric position after
+            // a render. Do not infer "near bottom" or calculate a message anchor:
+            // content-visibility and mobile layout can make those measurements
+            // unstable while the list is being rebuilt.
             const previousScrollTop = spaceMessages.scrollTop;
-            const viewportRect = spaceMessages.getBoundingClientRect();
-            const visibleCards = Array.from(spaceMessages.querySelectorAll('.space-message'));
-            const anchorCard = visibleCards.find(card => {
-                const rect = card.getBoundingClientRect();
-                return rect.bottom > viewportRect.top && rect.top < viewportRect.bottom;
-            });
-            const anchorId = anchorCard?.dataset.messageId || null;
-            const anchorOffset = anchorCard ? anchorCard.getBoundingClientRect().top - viewportRect.top : 0;
-            const wasNearBottom = spaceMessages.scrollHeight - spaceMessages.scrollTop - spaceMessages.clientHeight < 70;
-            const shouldStickToBottom = forceBottom || wasNearBottom;
-
             const restoreMessageScroll = () => {
-                if (shouldStickToBottom) {
-                    spaceMessages.scrollTop = spaceMessages.scrollHeight;
-                } else {
-                    const restoredAnchor = anchorId
-                        ? Array.from(spaceMessages.querySelectorAll('.space-message')).find(card => card.dataset.messageId === anchorId)
-                        : null;
-                    if (restoredAnchor) {
-                        const newOffset = restoredAnchor.getBoundingClientRect().top - spaceMessages.getBoundingClientRect().top;
-                        spaceMessages.scrollTop += newOffset - anchorOffset;
-                    } else {
-                        spaceMessages.scrollTop = previousScrollTop;
-                    }
-                }
+                const maxScrollTop = Math.max(0, spaceMessages.scrollHeight - spaceMessages.clientHeight);
+                spaceMessages.scrollTop = forceBottom ? maxScrollTop : Math.min(previousScrollTop, maxScrollTop);
                 updateSpaceScrollButton();
             };
-            // Restore synchronously after the new message nodes are appended.
-            // Deferring this across animation frames lets the browser paint the
-            // temporary scroll position first, producing a visible jump/flicker.
-            const scheduleMessageScrollRestore = () => {
-                restoreMessageScroll();
-            };
+            // Restore immediately after the replacement nodes have been appended.
+            const scheduleMessageScrollRestore = restoreMessageScroll;
 
             // Keep existing media nodes across polling so playback is never reset.
             const existingVideos = new Map(Array.from(spaceMessages.querySelectorAll('video[data-message-id]')).map(video => [video.dataset.messageId, video]));
