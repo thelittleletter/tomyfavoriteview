@@ -6579,7 +6579,10 @@
                 if (wallTypingStartTimer) clearTimeout(wallTypingStartTimer);
                 wallTypingStartTimer = null;
                 updateWallPresence(false);
-                await loadWallMessages({ forceBottom: true });
+                // Refresh the chat without forcing a scroll-to-bottom. renderWallMessages
+                // preserves the current message anchor and only follows the newest message
+                // when the reader was already near the bottom before this send.
+                await loadWallMessages({ forceRender: true });
                 // The message list has its own scroller; keep the document viewport fixed.
                 requestAnimationFrame(() => {
                     window.scrollTo({ top: pageScrollY, left: 0, behavior: 'instant' });
