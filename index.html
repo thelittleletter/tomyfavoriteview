@@ -1797,6 +1797,8 @@
             display: flex; flex: 1 1 0; width: 100%;
             min-height: 0 !important; max-height: none !important;
             height: auto; overflow-y: auto; overscroll-behavior: contain;
+            /* The page uses smooth scrolling globally; chat position corrections must be instant. */
+            scroll-behavior: auto !important;
             padding: 12px clamp(10px, 2vw, 28px);
         }
         body.site-space-open #ourSpace .space-composer { margin-top: 8px !important; }
