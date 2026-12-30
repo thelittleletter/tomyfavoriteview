@@ -3654,9 +3654,53 @@
             );
             const result = await response.json().catch(() => ({}));
             if (!response.ok) {
-                throw new Error(result.message || result.error || 'The request could not be completed.');
+                const rpcError = new Error(
+                    result.message || result.error || result.msg ||
+                    ('Supabase returned HTTP ' + response.status + '.')
+                );
+                rpcError.status = response.status;
+                rpcError.code = result.code || result.error_code || '';
+                rpcError.details = result.details || '';
+                rpcError.hint = result.hint || '';
+                throw rpcError;
             }
             return result;
+        }
+
+        function getWorkspaceGateErrorMessage(error) {
+            const rawMessage = error && error.message ? String(error.message) : '';
+            const diagnostic = [
+                rawMessage,
+                error && error.code ? String(error.code) : '',
+                error && error.details ? String(error.details) : '',
+                error && error.hint ? String(error.hint) : ''
+            ].join(' ').toLowerCase();
+
+            if (!navigator.onLine) {
+                return 'You appear to be offline. Reconnect to the internet, then try again.';
+            }
+            if (/exceed_cached_egress_quota|exceed_egress_quota|project.*restrict|service.*restrict|quota.*exceed/.test(diagnostic)) {
+                return 'Supabase has restricted this project because it exceeded a usage limit. The security lock cannot be checked until Supabase restores the project. Your PIN and saved data have not been intentionally changed. Please check the Supabase Usage page or wait for the billing-cycle reset.';
+            }
+            if (error && error.status === 401) {
+                return 'Supabase rejected the request (HTTP 401). The project API key or access configuration may need attention.';
+            }
+            if (error && error.status === 403) {
+                return 'Supabase denied this request (HTTP 403). The project may be restricted or the security function may not be permitted.';
+            }
+            if (error && error.status === 404) {
+                return 'Supabase could not find the security-check function (HTTP 404). The database function may be missing or unavailable.';
+            }
+            if (error && error.status >= 500) {
+                return 'Supabase is currently returning a server error (HTTP ' + error.status + '). Please try again later.';
+            }
+            if (error instanceof TypeError || /failed to fetch|networkerror|load failed/.test(diagnostic)) {
+                return 'The website could not reach Supabase. Check your connection or try again later.';
+            }
+            if (rawMessage) {
+                return 'The security lock could not be verified: ' + rawMessage;
+            }
+            return 'The security lock could not be verified because of an unexpected error. Please try again later.';
         }
 
         function showSpacePanel(panel) {
@@ -3677,7 +3721,12 @@
             } catch (error) {
                 showSpacePanel('gate');
                 spaceGateButton.disabled = true;
-                spaceGateStatus.textContent = 'Unable to verify the security lock. Please refresh and try again.';
+                spaceGateStatus.textContent = getWorkspaceGateErrorMessage(error);
+                console.error('[Our Little Space] Security gate verification failed:', {
+                    message: error && error.message ? error.message : String(error),
+                    status: error && error.status ? error.status : null,
+                    code: error && error.code ? error.code : null
+                });
             }
         }
 
