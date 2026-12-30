@@ -2046,6 +2046,149 @@
         .space-link-preview span { font-size:10px; opacity:.75; }
         #spaceWallPanel.space-night-mode .space-link-preview { background:#292d36; border-color:#4b4653; color:#f0c4cc; }
         @media(max-width:600px) { .space-preferences-panel { align-items:stretch; } .space-preference-group { flex:1 1 100%; } }
+
+        /* Phase 1 visual polish: preserve the original cream-and-rose identity. */
+        #spaceWallPanel {
+            --space-soft-rose:#f3e4e3;
+            --space-rose-line:#ead8d6;
+            --space-surface:#fffdfa;
+        }
+        #spaceWallPanel .space-messages {
+            gap:10px;
+            padding:12px 10px 18px;
+            border:1px solid rgba(234,216,214,.72);
+            border-radius:18px;
+            background:linear-gradient(180deg,#fffdfa 0%,#fbf6f2 100%);
+            scrollbar-width:thin;
+            scrollbar-color:#d9b9b8 transparent;
+        }
+        #spaceWallPanel .space-message {
+            position:relative;
+            width:fit-content;
+            max-width:min(84%,620px);
+            padding:11px 14px 10px;
+            border-radius:17px;
+            border:1px solid #eee5df;
+            box-shadow:0 2px 8px rgba(80,55,45,.035);
+            transition:box-shadow .18s ease,border-color .18s ease;
+        }
+        #spaceWallPanel .space-message.own {
+            align-self:flex-end;
+            background:linear-gradient(145deg,#f8ecea 0%,#f2e2e1 100%);
+            border-color:#ead5d3;
+            border-bottom-right-radius:6px;
+        }
+        #spaceWallPanel .space-message.other {
+            align-self:flex-start;
+            background:#fffefa;
+            border-color:#eee5df;
+            border-bottom-left-radius:6px;
+        }
+        #spaceWallPanel .space-message.reply { margin-left:0; background:#f8f1ef; }
+        #spaceWallPanel .space-message-meta { align-items:center; gap:8px; margin-bottom:5px; }
+        #spaceWallPanel .space-message-author { font-size:11px; letter-spacing:.01em; }
+        #spaceWallPanel .space-message-time { font-size:9px; opacity:.78; }
+        #spaceWallPanel .space-message-body {
+            color:#514744;
+            font-size:14px;
+            line-height:1.65;
+            letter-spacing:.005em;
+        }
+        #spaceWallPanel .space-message-reply-action {
+            margin-top:8px;
+            padding:5px 9px;
+            border-color:rgba(234,216,214,.8);
+            background:rgba(255,255,255,.55);
+            font-size:10px;
+        }
+        #spaceWallPanel .space-reaction-row { gap:6px; margin-top:8px; }
+        #spaceWallPanel .space-reaction-chip {
+            min-height:27px;
+            padding:4px 9px;
+            border-radius:999px;
+            background:rgba(255,255,255,.8);
+            border-color:#eadbd6;
+            font-size:11px;
+        }
+        #spaceWallPanel .space-message-quote {
+            margin-bottom:8px;
+            border-radius:10px;
+            background:rgba(197,143,145,.09);
+        }
+        #spaceWallPanel .space-message-media,
+        #spaceWallPanel .space-message-video {
+            border-radius:13px;
+            box-shadow:0 3px 12px rgba(60,40,35,.08);
+        }
+        #spaceWallPanel .space-call-panel {
+            border-radius:18px;
+            background:linear-gradient(145deg,#fffdfa,#f8f0ec);
+            box-shadow:0 5px 18px rgba(80,55,45,.04);
+        }
+        #spaceWallPanel .space-pinned-messages {
+            border-radius:14px;
+            background:#fffdfa;
+        }
+        #spaceWallPanel .space-replying { border-radius:13px; background:#fffaf7; }
+        #spaceWallPanel .space-status { font-size:11px; }
+        #spaceWallPanel button,
+        #spaceWallPanel input,
+        #spaceWallPanel textarea,
+        #spaceWallPanel select { -webkit-tap-highlight-color:transparent; }
+        #spaceWallPanel button:focus-visible,
+        #spaceWallPanel a:focus-visible,
+        #spaceWallPanel input:focus-visible,
+        #spaceWallPanel textarea:focus-visible,
+        #spaceWallPanel select:focus-visible {
+            outline:2px solid #c58f91;
+            outline-offset:3px;
+        }
+        #spaceWallPanel.space-night-mode .space-messages {
+            background:linear-gradient(180deg,#20232b 0%,#1d2028 100%);
+            border-color:#373b47;
+            scrollbar-color:#62515e transparent;
+        }
+        #spaceWallPanel.space-night-mode .space-message { box-shadow:0 3px 12px rgba(0,0,0,.16); }
+        #spaceWallPanel.space-night-mode .space-message.own {
+            background:linear-gradient(145deg,#403340 0%,#372e3b 100%);
+            border-color:#574451;
+        }
+        #spaceWallPanel.space-night-mode .space-message.other {
+            background:#292d36;
+            border-color:#414550;
+        }
+        #spaceWallPanel.space-night-mode .space-message-body { color:#eee8ef; }
+        #spaceWallPanel.space-night-mode .space-message-reply-action,
+        #spaceWallPanel.space-night-mode .space-reaction-chip {
+            background:#292d36;
+            border-color:#4b4653;
+            color:#f0c4cc;
+        }
+        #spaceWallPanel.space-night-mode .space-call-panel {
+            background:linear-gradient(145deg,#292d36,#242832);
+            border-color:#454a57;
+        }
+        #spaceWallPanel.space-night-mode .space-pinned-messages {
+            background:#252933;
+            border-color:#454a57;
+        }
+        @media(max-width:600px) {
+            #spaceWallPanel .space-messages {
+                gap:9px;
+                padding:10px 7px 15px;
+                border-radius:15px;
+            }
+            #spaceWallPanel .space-message {
+                max-width:91%;
+                padding:10px 12px 9px;
+                border-radius:15px;
+            }
+            #spaceWallPanel .space-message-body { font-size:14px; line-height:1.6; }
+            #spaceWallPanel .space-message-meta { margin-bottom:4px; }
+        }
+        @media(prefers-reduced-motion:reduce) {
+            #spaceWallPanel .space-message { transition:none; }
+        }
 </style>
 </head>
 
