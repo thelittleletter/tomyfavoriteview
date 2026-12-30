@@ -3282,7 +3282,7 @@
         let wallPinSetupToken = null;
         let workspaceGateEnabled = false;
         let wallIdleLockTimer = null;
-        const WALL_IDLE_LOCK_MS = 5 * 60 * 1000;
+        const WALL_IDLE_LOCK_MS = 30 * 60 * 1000;
         let wallUser = null;
         let wallCurrentUserId = null;
         let wallPollTimer = null;
@@ -3535,6 +3535,47 @@
         let wallCallStartedAt = 0, wallCallDurationTimer = null, wallCallStatsTimer = null;
         let wallCallFacingMode = 'user', wallCallLastStats = null, wallCallStatsBusy = false;
         let wallIncomingNotification = null, wallLastIncomingAlertId = null;
+        let wallRingtoneContext = null, wallRingtoneTimer = null;
+        const stopIncomingRingtone = () => {
+            if (wallRingtoneTimer) clearInterval(wallRingtoneTimer);
+            wallRingtoneTimer = null;
+        };
+        const playIncomingRingtoneBurst = () => {
+            if (!wallRingtoneContext || wallRingtoneContext.state !== 'running') return;
+            const now = wallRingtoneContext.currentTime;
+            [0, 0.24, 0.62].forEach((offset, index) => {
+                const oscillator = wallRingtoneContext.createOscillator();
+                const gain = wallRingtoneContext.createGain();
+                oscillator.type = 'sine';
+                oscillator.frequency.value = index === 1 ? 1175 : 880;
+                gain.gain.setValueAtTime(0.0001, now + offset);
+                gain.gain.exponentialRampToValueAtTime(0.72, now + offset + 0.025);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.19);
+                oscillator.connect(gain);
+                gain.connect(wallRingtoneContext.destination);
+                oscillator.start(now + offset);
+                oscillator.stop(now + offset + 0.21);
+            });
+        };
+        const startIncomingRingtone = () => {
+            stopIncomingRingtone();
+            if (!wallRingtoneContext) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return;
+                try { wallRingtoneContext = new AudioContextClass(); } catch (_) { return; }
+            }
+            wallRingtoneContext.resume().then(() => {
+                if (!wallCallId || wallCallRole !== 'callee') return;
+                playIncomingRingtoneBurst();
+                wallRingtoneTimer = setInterval(playIncomingRingtoneBurst, 1500);
+            }).catch(() => {});
+        };
+        const unlockRingtoneAudio = () => {
+            if (wallRingtoneContext && wallRingtoneContext.state === 'suspended') wallRingtoneContext.resume().catch(() => {});
+        };
+        ['pointerdown', 'keydown', 'touchstart'].forEach(eventName => {
+            document.addEventListener(eventName, unlockRingtoneAudio, { passive: true });
+        });
         const callPanel = document.getElementById('spaceCallPanel');
         const incomingCallPanel = document.getElementById('spaceIncomingCall');
         const localCallVideo = document.getElementById('spaceLocalVideo');
@@ -3773,6 +3814,7 @@
             if (wallCallStatsTimer) clearInterval(wallCallStatsTimer);
             wallCallPollTimer = null; wallSignalPollTimer = null; wallCallDurationTimer = null; wallCallStatsTimer = null;
             wallCallStartedAt = 0; wallCallLastStats = null;
+            stopIncomingRingtone();
             if (wallIceRestartTimer) clearTimeout(wallIceRestartTimer);
             wallIceRestartTimer = null; wallIceRestartAttempts = 0; wallIceRestartBusy = false;
             callDurationText.textContent = '00:00'; callQualityText.textContent = 'Not connected';
@@ -4043,6 +4085,7 @@
                 incomingCallPanel.classList.remove('space-hidden');
                 if (wallLastIncomingAlertId !== wallCallId) {
                     wallLastIncomingAlertId = wallCallId;
+                    startIncomingRingtone();
                     try { if (navigator.vibrate) navigator.vibrate([220, 100, 220, 100, 420]); } catch (_) {}
                     if ('Notification' in window && Notification.permission === 'granted') {
                         try {
@@ -4060,6 +4103,7 @@
             try {
                 const result = await callRpc('respond_video_call', { p_call_id: wallCallId, p_accept: true });
                 if (!result.ok) throw new Error(result.error || 'This call is no longer available.');
+                stopIncomingRingtone();
                 incomingCallPanel.classList.add('space-hidden');
                 callTitleText.textContent = wallCallType === 'audio' ? 'Voice call' : 'Video call';
                 callStatusText.textContent = wallCallType === 'audio' ? 'Starting your microphone...' : 'Starting your camera and microphone...';
@@ -4133,7 +4177,7 @@
             wallIdleLockTimer = null;
             if (wallCallId) return;
             wallIdleLockTimer = setTimeout(() => {
-                if (wallToken && !wallCallId) logoutWall('Locked after five minutes of inactivity. Unlock to continue.');
+                if (wallToken && !wallCallId) logoutWall('Locked after thirty minutes of inactivity. Unlock to continue.');
             }, WALL_IDLE_LOCK_MS);
         }
 
