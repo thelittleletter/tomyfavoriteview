@@ -4395,8 +4395,8 @@
             try {
                 const now = Date.now();
                 const refreshHistory = options.forceHistory || options.forceBottom || now - wallLastHistoryRefreshAt >= 30000;
-                const refreshExtras = options.forceExtras || options.forceBottom || now - wallLastExtrasRefreshAt >= 15000;
-                const refreshReadState = document.visibilityState === 'visible' && (options.forceBottom || now - wallLastReadMarkAt >= 30000);
+                const refreshExtras = options.forceExtras || options.forceRender || options.forceBottom || now - wallLastExtrasRefreshAt >= 15000;
+                const refreshReadState = document.visibilityState === 'visible' && (options.forceBottom || now - wallLastReadMarkAt >= 15000);
                 const [result, historyResult, extrasResult] = await Promise.all([
                     callWallRpc('get_wall_messages', { p_token: wallToken }),
                     refreshHistory ? callWallRpc('get_call_history', { p_token: wallToken }).catch(error => {
@@ -4435,7 +4435,13 @@
                 renderWallPinnedMessages(pinnedItems, chatItems);
                 if (historyResult.ok && Array.isArray(historyResult.events)) chatItems.push(...historyResult.events);
                 chatItems.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
-                const nextSnapshot = JSON.stringify(chatItems);
+                const nextSnapshot = JSON.stringify(chatItems.map(message => [
+                    message.id, message.created_at, message.edited_at || null, message.body || '',
+                    message.attachment_caption || '', message.author_id, message.message_type || '',
+                    message.call_status || '', message.duration_seconds || 0, Boolean(message.has_attachment),
+                    message.read_at || null, Boolean(message.is_pinned),
+                    Array.isArray(message.reactions) ? message.reactions.map(reaction => [reaction.emoji, reaction.count, Boolean(reaction.reacted_by_me)]) : []
+                ]));
                 const messagesChanged = nextSnapshot !== wallRenderedSnapshot;
                 wallLoadedMessages = chatItems;
                 if (messagesChanged) updateWallMessageSearch();
