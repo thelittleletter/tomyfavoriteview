@@ -3425,6 +3425,46 @@
         const spaceLoginStatus = document.getElementById('spaceLoginStatus');
         const spaceSetupStatus = document.getElementById('spaceSetupStatus');
         const spaceWallStatus = document.getElementById('spaceWallStatus');
+
+        // Connection awareness: keep the chat usable and recover automatically after outages.
+        const spaceConnectionBanner = document.createElement('div');
+        spaceConnectionBanner.id = 'spaceConnectionBanner';
+        spaceConnectionBanner.setAttribute('role', 'status');
+        spaceConnectionBanner.setAttribute('aria-live', 'polite');
+        spaceConnectionBanner.style.cssText = 'display:none;margin:0 0 10px;padding:10px 13px;border:1px solid #e6c9c4;border-radius:12px;background:#fff4f1;color:#925d64;font-size:12px;line-height:1.5;text-align:center;';
+        spaceWallStatus.parentNode.insertBefore(spaceConnectionBanner, spaceWallStatus);
+        function updateSpaceConnectionBanner(state) {
+            if (state === 'offline') {
+                spaceConnectionBanner.textContent = 'You are offline. Your chat will reconnect automatically when your internet returns. Unsent messages stay in the composer so you can retry.';
+                spaceConnectionBanner.style.display = 'block';
+            } else if (state === 'reconnecting') {
+                spaceConnectionBanner.textContent = 'Connection restored. Reconnecting and syncing your messages…';
+                spaceConnectionBanner.style.display = 'block';
+            } else if (state === 'connected') {
+                spaceConnectionBanner.textContent = 'You’re back online. Your messages are up to date. ♡';
+                spaceConnectionBanner.style.display = 'block';
+                window.setTimeout(() => {
+                    if (navigator.onLine) spaceConnectionBanner.style.display = 'none';
+                }, 2600);
+            } else {
+                spaceConnectionBanner.style.display = 'none';
+            }
+        }
+        if (!navigator.onLine) updateSpaceConnectionBanner('offline');
+        window.addEventListener('offline', () => updateSpaceConnectionBanner('offline'));
+        window.addEventListener('online', async () => {
+            if (!wallToken) {
+                updateSpaceConnectionBanner('connected');
+                return;
+            }
+            updateSpaceConnectionBanner('reconnecting');
+            // forceRender refreshes the conversation without forcing the scroll to the bottom.
+            await loadWallMessages({ forceRender: true });
+            loadWallPresence();
+            updateWallPresence(wallIsTyping);
+            if (navigator.onLine) updateSpaceConnectionBanner('connected');
+        });
+
         const spaceGateButton = document.getElementById('spaceGateButton');
         const spaceGateSetupButton = document.getElementById('spaceGateSetupButton');
         const spaceLoginButton = document.getElementById('spaceLoginButton');
@@ -3432,6 +3472,9 @@
         const spaceSendButton = document.getElementById('spaceSendButton');
 
         async function callWallRpc(functionName, payload) {
+            if (!navigator.onLine) {
+                throw new Error('You are offline. Please reconnect to the internet and try again.');
+            }
             const response = await fetch(
                 SUPABASE_URL + '/rest/v1/rpc/' + functionName,
                 {
@@ -4338,7 +4381,11 @@
                     olderButton.classList.toggle("space-hidden", !oldest || !wallHasOlderMessages);
                 }
             } catch (error) {
-                spaceWallStatus.textContent = error.message || 'Unable to load messages.';
+                if (!navigator.onLine) {
+                    updateSpaceConnectionBanner('offline');
+                } else {
+                    spaceWallStatus.textContent = error.message || 'Unable to load messages.';
+                }
                 if ((error.message || '').toLowerCase().includes('expired')) logoutWall();
             } finally {
                 wallMessagesPollBusy = false;
