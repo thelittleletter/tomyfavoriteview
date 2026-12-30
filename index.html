@@ -880,6 +880,8 @@
         .space-message {
             background: #fffaf6; border: 1px solid #eee4dc; border-radius: 12px;
             padding: 14px 15px; text-align: left; overflow-wrap: anywhere;
+            content-visibility: auto;
+            contain-intrinsic-size: auto 110px;
         }
         .space-message.space-call-event {
             max-width: 86%; background: #f7f0ec; border-color: #eadbd3;
@@ -4399,7 +4401,7 @@
                     callWallRpc('get_wall_messages', { p_token: wallToken }),
                     refreshHistory ? callWallRpc('get_call_history', { p_token: wallToken }).catch(error => {
                         console.warn('Call history is temporarily unavailable.', error);
-                        return { ok: false, events: [] };
+                        return { ok: true, events: wallCachedCallEvents };
                     }) : Promise.resolve({ ok: true, events: wallCachedCallEvents }),
                     refreshExtras ? callWallRpc('get_wall_message_extras', { p_token: wallToken }).catch(() => ({ ok: false })) : Promise.resolve({ ok: true, reads: wallCachedReadMap, pins: wallCachedPinnedItems })
                 ]);
