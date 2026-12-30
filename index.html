@@ -5409,12 +5409,28 @@
 
         async function toggleWallReaction(messageId, emoji) {
             if (!wallToken) return;
+            // Keep the chat viewport stable when the reaction refresh rebuilds message cards.
+            const savedChatScrollTop = spaceMessages.scrollTop;
+            const savedPageScrollY = window.scrollY;
             try {
                 const result = await callWallRpc('toggle_wall_reaction', {
                     p_token: wallToken, p_message_id: messageId, p_emoji: emoji
                 });
                 if (!result.ok) throw new Error(result.error || 'Unable to save reaction.');
+                // Blur the tapped reaction control before its message card is replaced.
+                const activeElement = document.activeElement;
+                if (activeElement && spaceMessages.contains(activeElement) && typeof activeElement.blur === 'function') {
+                    activeElement.blur();
+                }
                 await loadWallMessages();
+                requestAnimationFrame(() => {
+                    spaceMessages.scrollTop = savedChatScrollTop;
+                    window.scrollTo({ top: savedPageScrollY, behavior: 'instant' });
+                    requestAnimationFrame(() => {
+                        spaceMessages.scrollTop = savedChatScrollTop;
+                        window.scrollTo({ top: savedPageScrollY, behavior: 'instant' });
+                    });
+                });
             } catch (error) {
                 spaceWallStatus.textContent = error.message || 'Unable to save reaction.';
             }
