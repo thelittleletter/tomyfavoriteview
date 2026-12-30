@@ -4252,17 +4252,9 @@
             spaceWallStatus.textContent = '';
             // The server returns only the last 24 hours; open at the newest message.
             loadWallMessages({ forceBottom: true });
-            if (wallPollTimer) clearInterval(wallPollTimer);
-            wallPollTimer = setInterval(loadWallMessages, 10000);
-            if (wallPresenceTimer) clearInterval(wallPresenceTimer);
-            if (wallPresencePollTimer) clearInterval(wallPresencePollTimer);
+            startWallBackgroundPolling();
             updateWallPresence(false);
             loadWallPresence();
-            // Heartbeat stays lightweight; presence reads poll faster so short typing bursts are visible.
-            wallPresenceTimer = setInterval(() => {
-                updateWallPresence(wallIsTyping);
-            }, 12000);
-            wallPresencePollTimer = setInterval(loadWallPresence, 2500);
             if (wallCallPollTimer) clearInterval(wallCallPollTimer);
             wallCallPollTimer = setInterval(checkIncomingVideoCall, 1800);
             refreshCallAlertsButton();
@@ -4274,6 +4266,37 @@
         let wallLoadingOlderMessages = false;
         let wallMessagesPollBusy = false;
         let wallPresenceSnapshot = null;
+
+        // Pause nonessential chat polling while the app is backgrounded to save data and battery.
+        function stopWallBackgroundPolling() {
+            if (wallPollTimer) clearInterval(wallPollTimer);
+            if (wallPresenceTimer) clearInterval(wallPresenceTimer);
+            if (wallPresencePollTimer) clearInterval(wallPresencePollTimer);
+            wallPollTimer = null;
+            wallPresenceTimer = null;
+            wallPresencePollTimer = null;
+        }
+        function startWallBackgroundPolling() {
+            if (!wallToken || document.visibilityState !== 'visible') return;
+            if (!wallPollTimer) wallPollTimer = setInterval(loadWallMessages, 10000);
+            if (!wallPresenceTimer) {
+                wallPresenceTimer = setInterval(() => {
+                    if (document.visibilityState === 'visible') updateWallPresence(wallIsTyping);
+                }, 12000);
+            }
+            if (!wallPresencePollTimer) wallPresencePollTimer = setInterval(loadWallPresence, 2500);
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (!wallToken) return;
+            if (document.visibilityState === 'hidden') {
+                stopWallBackgroundPolling();
+                return;
+            }
+            startWallBackgroundPolling();
+            loadWallMessages({ forceRender: true });
+            loadWallPresence();
+            updateWallPresence(wallIsTyping);
+        });
 
         function getSearchableWallText(message) {
             const parts = [message.author || 'Guest', message.body || '', message.attachment_caption || ''];
@@ -4358,9 +4381,10 @@
                 const recentItems = Array.isArray(result.messages) ? result.messages.slice() : [];
                 const recentIds = new Set(recentItems.map(message => String(message.id)));
                 const chatItems = wallOlderMessages.filter(message => !recentIds.has(String(message.id))).concat(recentItems);
+                const pinnedMessageIds = new Set(pinnedItems.map(pin => String(pin.message_id)));
                 chatItems.forEach(message => {
                     message.read_at = readMap[String(message.id)] || null;
-                    message.is_pinned = pinnedItems.some(pin => String(pin.message_id) === String(message.id));
+                    message.is_pinned = pinnedMessageIds.has(String(message.id));
                 });
                 renderWallPinnedMessages(pinnedItems, chatItems);
                 if (historyResult.ok && Array.isArray(historyResult.events)) chatItems.push(...historyResult.events);
@@ -4839,6 +4863,8 @@
                             const gif = document.createElement('img');
                             gif.className = 'space-message-media';
                             gif.alt = file.name;
+                            gif.loading = 'lazy';
+                            gif.decoding = 'async';
                             gif.src = file.url;
                             gif.addEventListener('click', () => openWallImage(file.url));
                             card.appendChild(gif);
@@ -4869,7 +4895,7 @@
                         video.className = 'space-message-video';
                         video.controls = true;
                         video.playsInline = true;
-                        video.preload = 'metadata';
+                        video.preload = 'none';
                         video.dataset.messageId = String(message.id);
                         const videoStatus = document.createElement('p');
                         videoStatus.className = 'space-video-loading';
@@ -4897,6 +4923,7 @@
                     photo.className = 'space-message-media';
                     photo.alt = message.attachment_caption || 'Shared photo';
                     photo.loading = 'lazy';
+                    photo.decoding = 'async';
                     const cachedPhoto = wallImageCache.get(String(message.id));
                     if (cachedPhoto) photo.src = cachedPhoto;
                     photo.addEventListener('click', async () => {
@@ -6319,15 +6346,10 @@
             if (wallCallPollTimer) clearInterval(wallCallPollTimer);
             wallCallPollTimer = null;
             const tokenToRevoke = wallToken;
-            if (wallPollTimer) clearInterval(wallPollTimer);
-            if (wallPresenceTimer) clearInterval(wallPresenceTimer);
-            if (wallPresencePollTimer) clearInterval(wallPresencePollTimer);
+            stopWallBackgroundPolling();
             if (wallTypingTimer) clearTimeout(wallTypingTimer);
             if (wallTypingStartTimer) clearTimeout(wallTypingStartTimer);
             wallTypingStartTimer = null;
-            wallPollTimer = null;
-            wallPresenceTimer = null;
-            wallPresencePollTimer = null;
             wallTypingTimer = null;
             wallIsTyping = false;
             if (tokenToRevoke) {
