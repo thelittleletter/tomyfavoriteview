@@ -1375,6 +1375,13 @@
 .space-more-trigger:hover, .space-more-trigger[aria-expanded="true"] { opacity:1; background:#f8e9e8; }
 .space-more-menu { display:none; position:absolute; z-index:30; top:calc(100% + 5px); right:0; min-width:116px; padding:5px; border:1px solid #eadbd6; border-radius:11px; background:#fffdfb; box-shadow:0 6px 20px rgba(80,55,45,.15); }
 .space-more-menu.visible { display:flex; flex-direction:column; }
+        .space-message-time-tools .space-more-menu.visible {
+            position:fixed !important;
+            z-index:10000 !important;
+            max-height:min(60vh, 320px);
+            overflow-y:auto;
+            box-sizing:border-box;
+        }
 .space-more-menu button { border:0; background:transparent; color:var(--ink); text-align:left; padding:8px 10px; border-radius:7px; font:12px 'DM Sans',sans-serif; cursor:pointer; white-space:nowrap; }
 .space-more-menu button:hover { background:#f8eeea; }
 .space-reaction-menu { position:absolute; z-index:31; top:calc(100% + 5px); right:30px; }
@@ -4939,9 +4946,29 @@
                 addAction('Delete', 'space-delete-button', () => deleteWallMessage(message.id));
                 moreTrigger.addEventListener('click', event => {
                     event.stopPropagation();
-                    const isOpen = moreMenu.classList.toggle('visible');
+                    const isOpen = !moreMenu.classList.contains('visible');
                     reactionMenu.classList.remove('visible');
                     reactionTrigger.setAttribute('aria-expanded', 'false');
+                    if (isOpen) {
+                        // Viewport positioning prevents clipping by message and scroll containers.
+                        const triggerRect = moreTrigger.getBoundingClientRect();
+                        const menuWidth = Math.min(180, window.innerWidth - 24);
+                        moreMenu.style.position = 'fixed';
+                        moreMenu.style.width = menuWidth + 'px';
+                        moreMenu.style.minWidth = '0';
+                        moreMenu.style.maxWidth = 'calc(100vw - 24px)';
+                        moreMenu.style.right = 'auto';
+                        const left = Math.max(12, Math.min(triggerRect.right - menuWidth, window.innerWidth - menuWidth - 12));
+                        const estimatedHeight = moreMenu.scrollHeight || 150;
+                        const top = triggerRect.bottom + estimatedHeight + 12 <= window.innerHeight
+                            ? triggerRect.bottom + 6
+                            : Math.max(12, triggerRect.top - estimatedHeight - 6);
+                        moreMenu.style.left = left + 'px';
+                        moreMenu.style.top = top + 'px';
+                    } else {
+                        ['position','left','top','width','minWidth','maxWidth','right'].forEach(property => moreMenu.style[property] = '');
+                    }
+                    moreMenu.classList.toggle('visible', isOpen);
                     moreTrigger.setAttribute('aria-expanded', String(isOpen));
                 });
                 moreWrap.append(moreTrigger, moreMenu);
@@ -6497,9 +6524,14 @@
 
         document.getElementById('cancelSpaceReply').addEventListener('click', clearWallReply);
 
+        // Avoid mobile browsers scrolling the document to the focused quick-send button.
+        spaceSendButton.addEventListener('pointerdown', event => {
+            if (!spaceMessageInput.value.trim()) event.preventDefault();
+        });
         spaceMessageForm.addEventListener('submit', async event => {
             event.preventDefault();
             if (!wallToken || spaceSendButton.disabled) return;
+            const pageScrollY = window.scrollY || document.documentElement.scrollTop || 0;
             const input = document.getElementById('spaceMessageInput');
             let body = input.value.trim();
             if (!body && !wallSelectedImageData && !wallSelectedVideoFile && !wallSelectedAudioFile && !wallSelectedFile) {
@@ -6542,6 +6574,12 @@
                 wallTypingStartTimer = null;
                 updateWallPresence(false);
                 await loadWallMessages({ forceBottom: true });
+                // The message list has its own scroller; keep the document viewport fixed.
+                requestAnimationFrame(() => {
+                    window.scrollTo({ top: pageScrollY, left: 0, behavior: 'instant' });
+                    document.documentElement.scrollTop = pageScrollY;
+                    document.body.scrollTop = pageScrollY;
+                });
             } catch (error) {
                 spaceWallStatus.textContent = error.message || 'Unable to send your message.';
                 showAppError(spaceWallStatus.textContent, () => spaceMessageForm.requestSubmit());
