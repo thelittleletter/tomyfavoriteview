@@ -873,6 +873,9 @@
         .space-messages {
             display: flex; flex-direction: column; gap: 13px;
             max-height: 440px; overflow-y: auto; padding: 4px 2px 16px;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior-y: contain;
+            touch-action: pan-y;
         }
         .space-message {
             background: #fffaf6; border: 1px solid #eee4dc; border-radius: 12px;
@@ -4246,6 +4249,12 @@
             if (olderButton) { olderButton.classList.add("space-hidden"); olderButton.textContent = "Load older messages"; }
             if (spaceMediaLibrary) spaceMediaLibrary.classList.add('space-hidden');
             wallVideoCache.clear();
+            wallLastExtrasRefreshAt = 0;
+            wallLastHistoryRefreshAt = 0;
+            wallLastReadMarkAt = 0;
+            wallCachedReadMap = {};
+            wallCachedPinnedItems = [];
+            wallCachedCallEvents = [];
             document.getElementById('spaceSignedInAs').textContent = 'Signed in as ' + name;
             document.getElementById('changeNicknamePanel').classList.add('space-hidden');
             showSpacePanel('wall');
@@ -4266,6 +4275,27 @@
         let wallLoadingOlderMessages = false;
         let wallMessagesPollBusy = false;
         let wallPresenceSnapshot = null;
+        let wallLastExtrasRefreshAt = 0;
+        let wallLastHistoryRefreshAt = 0;
+        let wallLastReadMarkAt = 0;
+        let wallCachedReadMap = {};
+        let wallCachedPinnedItems = [];
+        let wallCachedCallEvents = [];
+        const wallMediaLoadCallbacks = new WeakMap();
+        const wallMediaObserver = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (!entry.isIntersecting) return;
+                wallMediaObserver.unobserve(entry.target);
+                const load = wallMediaLoadCallbacks.get(entry.target);
+                wallMediaLoadCallbacks.delete(entry.target);
+                if (load) load();
+            });
+        }, { root: spaceMessages, rootMargin: '500px 0px' }) : null;
+        function loadWallMediaWhenVisible(element, loader) {
+            if (!wallMediaObserver) { loader(); return; }
+            wallMediaLoadCallbacks.set(element, loader);
+            wallMediaObserver.observe(element);
+        }
 
         // Pause nonessential chat polling while the app is backgrounded to save data and battery.
         function stopWallBackgroundPolling() {
@@ -4361,23 +4391,37 @@
             if (document.visibilityState !== 'visible' && !options.forceRender && !options.forceBottom) return;
             wallMessagesPollBusy = true;
             try {
-                const [result, historyResult] = await Promise.all([
+                const now = Date.now();
+                const refreshHistory = options.forceHistory || options.forceBottom || now - wallLastHistoryRefreshAt >= 30000;
+                const refreshExtras = options.forceExtras || options.forceBottom || now - wallLastExtrasRefreshAt >= 15000;
+                const refreshReadState = document.visibilityState === 'visible' && (options.forceBottom || now - wallLastReadMarkAt >= 30000);
+                const [result, historyResult, extrasResult] = await Promise.all([
                     callWallRpc('get_wall_messages', { p_token: wallToken }),
-                    callWallRpc('get_call_history', { p_token: wallToken }).catch(error => {
+                    refreshHistory ? callWallRpc('get_call_history', { p_token: wallToken }).catch(error => {
                         console.warn('Call history is temporarily unavailable.', error);
                         return { ok: false, events: [] };
-                    })
+                    }) : Promise.resolve({ ok: true, events: wallCachedCallEvents }),
+                    refreshExtras ? callWallRpc('get_wall_message_extras', { p_token: wallToken }).catch(() => ({ ok: false })) : Promise.resolve({ ok: true, reads: wallCachedReadMap, pins: wallCachedPinnedItems })
                 ]);
+                if (refreshHistory && historyResult.ok) {
+                    wallCachedCallEvents = Array.isArray(historyResult.events) ? historyResult.events : [];
+                    wallLastHistoryRefreshAt = now;
+                }
+                if (refreshExtras && extrasResult && extrasResult.ok) {
+                    wallCachedReadMap = extrasResult.reads || {};
+                    wallCachedPinnedItems = Array.isArray(extrasResult.pins) ? extrasResult.pins : [];
+                    wallLastExtrasRefreshAt = now;
+                }
                 if (!result.ok) {
                     throw new Error(result.error || 'Your session has expired. Please sign in again.');
                 }
                 if (result.current_user_id) wallCurrentUserId = result.current_user_id;
-                if (document.visibilityState === 'visible') {
+                if (refreshReadState) {
                     await callWallRpc('mark_wall_messages_read', { p_token: wallToken }).catch(() => null);
+                    wallLastReadMarkAt = Date.now();
                 }
-                const extrasResult = await callWallRpc('get_wall_message_extras', { p_token: wallToken }).catch(() => ({ ok: false }));
-                const readMap = extrasResult && extrasResult.ok && extrasResult.reads ? extrasResult.reads : {};
-                const pinnedItems = extrasResult && extrasResult.ok && Array.isArray(extrasResult.pins) ? extrasResult.pins : [];
+                const readMap = wallCachedReadMap;
+                const pinnedItems = wallCachedPinnedItems;
                 const recentItems = Array.isArray(result.messages) ? result.messages.slice() : [];
                 const recentIds = new Set(recentItems.map(message => String(message.id)));
                 const chatItems = wallOlderMessages.filter(message => !recentIds.has(String(message.id))).concat(recentItems);
@@ -4628,6 +4672,7 @@
             }
 
             const byId = new Map(messages.map(message => [String(message.id), message]));
+            const messageFragment = document.createDocumentFragment();
             messages.forEach(message => {
                 const isOwnMessage = wallCurrentUserId !== null && String(message.author_id) === String(wallCurrentUserId);
                 const card = document.createElement('article');
@@ -4778,7 +4823,7 @@
                     eventText.append(eventTitle, eventDetail);
                     eventBody.append(eventIcon, eventText);
                     card.appendChild(eventBody);
-                    spaceMessages.appendChild(card);
+                    messageFragment.appendChild(card);
                     return;
                 }
 
@@ -4844,18 +4889,18 @@
                         audioStatus.className = 'space-video-loading';
                         audioStatus.textContent = 'Loading voice message…';
                         card.append(audio, audioStatus);
-                        loadWallAudio(message.id).then(url => {
+                        loadWallMediaWhenVisible(audio, () => loadWallAudio(message.id).then(url => {
                             if (!audio.isConnected) return;
                             if (url) { audio.src = url; audioStatus.remove(); }
                             else audioStatus.textContent = 'Unable to load this voice message. Please refresh the chat.';
-                        });
+                        }));
                     }
                 } else if (message.body === 'File' || message.body === 'GIF') {
                     const fileStatus = document.createElement('p');
                     fileStatus.className = 'space-video-loading';
                     fileStatus.textContent = message.body === 'GIF' ? 'Loading GIF…' : 'Preparing file…';
                     card.appendChild(fileStatus);
-                    loadWallFile(message.id).then(file => {
+                    loadWallMediaWhenVisible(fileStatus, () => loadWallFile(message.id).then(file => {
                         if (!fileStatus.isConnected) return;
                         if (!file) { fileStatus.textContent = 'Unable to load this file. Please refresh the chat.'; return; }
                         fileStatus.remove();
@@ -4884,7 +4929,7 @@
                             link.style.overflowWrap = 'anywhere';
                             card.appendChild(link);
                         }
-                    });
+                    }));
                 } else if (message.body === 'Video') {
                     const existingVideo = existingVideos.get(String(message.id));
                     if (existingVideo) {
@@ -4901,7 +4946,7 @@
                         videoStatus.className = 'space-video-loading';
                         videoStatus.textContent = 'Loading video…';
                         card.append(video, videoStatus);
-                        loadWallVideo(message.id).then(url => {
+                        loadWallMediaWhenVisible(video, () => loadWallVideo(message.id).then(url => {
                             if (!video.isConnected) return;
                             if (url) {
                                 video.src = url;
@@ -4910,7 +4955,7 @@
                             } else {
                                 videoStatus.textContent = 'Unable to load this video. Please refresh the chat.';
                             }
-                        });
+                        }));
                     }
                     if (message.attachment_caption) {
                         const caption = document.createElement('p');
@@ -4931,7 +4976,7 @@
                         if (imageData) openWallImage(imageData);
                     });
                     card.appendChild(photo);
-                    if (!photo.src) loadWallImage(message.id).then(data => { if (data) photo.src = data; });
+                    if (!photo.src) loadWallMediaWhenVisible(photo, () => loadWallImage(message.id).then(data => { if (data && photo.isConnected) photo.src = data; }));
                     if (message.attachment_caption) {
                         const caption = document.createElement('p');
                         caption.className = 'space-message-body';
@@ -4968,8 +5013,9 @@
 
                 if (reactions.children.length) card.appendChild(reactions);
 
-                spaceMessages.appendChild(card);
+                messageFragment.appendChild(card);
             });
+            spaceMessages.appendChild(messageFragment);
             if (forceBottom || wasNearBottom) {
                 spaceMessages.scrollTop = spaceMessages.scrollHeight;
             } else if (anchorId) {
